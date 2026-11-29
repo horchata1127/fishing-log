@@ -31,6 +31,7 @@ import {
   db,
   databaseConnection,
   subscribeDatabaseConnection,
+  isCatch,
   type LostDistance,
   type ActionLength,
   type CatchRecord,
@@ -223,6 +224,7 @@ function openLureDetail(id: number) {
 const screen = ref<Screen>('home')
 
 const trips = ref<FishingTrip[]>([])
+const tripCatchCounts = ref(new Map<number, number>())
 const catches = ref<CatchRecord[]>([])
 const tripEvents = ref<TripEvent[]>([])
 const currentTrip = ref<FishingTrip | null>(null)
@@ -298,10 +300,17 @@ function fishingStyleName(style: FishingStyle) {
 }
 
 async function loadTrips() {
-  trips.value = await db.trips
-    .orderBy('startedAt')
-    .reverse()
-    .toArray()
+  const [loadedTrips, counts] = await db.transaction('r', db.trips, db.catches, async () => {
+    const loadedTrips = await db.trips.orderBy('startedAt').reverse().toArray()
+    const counts = new Map<number, number>()
+    // One scan for the whole list; legacy records use the detail/summary predicate.
+    await db.catches.each(record => {
+      if (isCatch(record)) counts.set(record.tripId, (counts.get(record.tripId) ?? 0) + 1)
+    })
+    return [loadedTrips, counts] as const
+  })
+  trips.value = loadedTrips
+  tripCatchCounts.value = counts
 }
 
 async function loadCatches() {
@@ -314,6 +323,7 @@ async function loadCatches() {
     .where('tripId')
     .equals(currentTrip.value.id)
     .sortBy('caughtAt')
+  tripCatchCounts.value.set(currentTrip.value.id, catches.value.filter(isCatch).length)
 }
 
 async function loadTripEvents() {
@@ -762,7 +772,7 @@ async function tripInformationSaved(trip: FishingTrip) {
         <p v-if="trips.length === 0" class="empty">まだ釣行記録がないで。</p>
 
         <button v-for="trip in trips" :key="trip.id" class="trip-row" :data-trip-id="trip.id" @click="openTrip(trip)">
-          <div>
+          <div class="trip-info">
             <strong>
               {{ trip.fishingAreaName }}
             </strong>
@@ -770,10 +780,13 @@ async function tripInformationSaved(trip: FishingTrip) {
             <span>
               {{ formatDate(trip.fishingDate) }}
             </span>
+            <div class="trip-type">
+              {{ fishingStyleName(trip.fishingStyle ?? "AREA_TROUT") }}
+            </div>
           </div>
 
-          <div class="trip-type">
-            {{ fishingStyleName(trip.fishingStyle ?? "AREA_TROUT") }}
+          <div class="trip-catch-count" :aria-label="`キャッチ ${tripCatchCounts.get(trip.id!) ?? 0}匹`">
+            {{ tripCatchCounts.get(trip.id!) ?? 0 }}匹
           </div>
         </button>
       </section>
@@ -1014,6 +1027,7 @@ h2 {
 
 .trip-row {
   display: flex;
+  gap: 12px;
   width: 100%;
   align-items: center;
   justify-content: space-between;
@@ -1023,6 +1037,20 @@ h2 {
   background: transparent;
   text-align: left;
   cursor: pointer;
+}
+
+.trip-info {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.trip-catch-count {
+  flex-shrink: 0;
+  color: #13795b;
+  font-size: 22px;
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .trip-row strong {
@@ -1037,6 +1065,8 @@ h2 {
 }
 
 .trip-type {
+  display: table;
+  margin-top: 6px;
   padding: 6px 9px;
   border-radius: 8px;
   background: #eef7f3;
