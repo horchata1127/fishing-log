@@ -5,9 +5,13 @@ import { buildTripReport, defaultReportOptions, rateLabel, reportPage, reportSha
 import { saveTripMvp } from '../utils/tripReportStorage'
 import { downloadReport, renderReportPng, shareReport } from '../utils/reportImage'
 import TripReportCard from './TripReportCard.vue'
+import TripVisualAnalysis from './TripVisualAnalysis.vue'
+import { buildTripVisualAnalysis, type AnalysisFilter } from '../utils/tripVisualAnalysis'
 const props = defineProps<{ trip: FishingTrip; catches: CatchRecord[]; events: TripEvent[]; disabled?: boolean }>()
 const emit = defineEmits<{ saved: [trip: FishingTrip] }>()
 const report = computed(() => buildTripReport(props.trip, props.catches, props.events))
+const analysis = computed(() => buildTripVisualAnalysis(props.trip.id, props.catches))
+const analysisFilter = ref<AnalysisFilter>('all')
 const draft = ref<TripSummaryMvp>({ name: props.trip.summaryMvp?.name ?? '', color: props.trip.summaryMvp?.color ?? '', provisional: props.trip.summaryMvp?.provisional ?? false })
 const saving = ref(false), mvpStatus = ref(''), error = ref('')
 const mode = ref<'summary' | 'lures'>('summary'), page = ref(0), options = ref({ ...defaultReportOptions })
@@ -22,7 +26,7 @@ function invalidate() {
   if (imageUrl.value) URL.revokeObjectURL(imageUrl.value)
   imageUrl.value = ''; file.value = undefined; imageStatus.value = ''
 }
-watch([report, mode, page, options], invalidate, { deep: true, flush: 'sync' })
+watch([report, analysis, analysisFilter, mode, page, options], invalidate, { deep: true, flush: 'sync' })
 watch(() => props.trip.summaryMvp, value => {
   draft.value = { name: value?.name ?? '', color: value?.color ?? '', provisional: value?.provisional ?? false }
   mvpStatus.value = ''
@@ -91,6 +95,7 @@ async function copyText() {
     <p v-if="report.durationMs === null">終了時刻と有効な釣行時間が確定すると時速を表示します。</p>
     <p v-else>釣果時速＝キャッチ数÷釣行時間。反応時速＝（キャッチ＋バラシ）÷釣行時間。</p>
     <p v-if="report.outsideCount">釣行時間外に記録されたキャッチ{{ report.outsideCount }}匹も含みます。</p>
+    <TripVisualAnalysis :analysis="analysis" v-model:filter="analysisFilter" />
     <div class="mvp-display"><h3>MVPルアー</h3>
       <p v-if="report.mvp"><strong>{{ report.mvp.name }}</strong> {{ report.mvp.color }} {{ report.mvp.provisional ? '（暫定）' : '' }}<br /><small>{{ report.mvp.origin === 'user' ? 'ユーザー指定' : '自動候補（キャッチ数を優先）' }}</small></p>
       <p v-else>未設定</p>
@@ -110,7 +115,7 @@ async function copyText() {
     <details class="export"><summary>サマリー画像・共有</summary>
       <label>画像の種類<select v-model="mode" :disabled="generating || sharing"><option value="summary">釣行サマリー</option><option value="lures">ルアー別釣果表（全件）</option></select></label>
       <label v-if="mode === 'lures' && pagination.pageCount > 1">出力ページ<select v-model.number="page" :disabled="generating || sharing"><option v-for="n in pagination.pageCount" :key="n" :value="n - 1">{{ n }} / {{ pagination.pageCount }}</option></select></label>
-      <fieldset v-if="mode === 'summary'" :disabled="generating || sharing"><legend>画像に含める項目</legend><label class="check"><input v-model="options.mvp" type="checkbox" />MVP</label><label class="check"><input v-model="options.table" type="checkbox" />ルアー別釣果表（上位8件）</label><label class="check"><input v-model="options.memo" type="checkbox" />釣行メモの抜粋</label><label class="check"><input v-model="options.weather" type="checkbox" />気象ログの要約</label></fieldset>
+      <fieldset v-if="mode === 'summary'" :disabled="generating || sharing"><legend>画像に含める項目</legend><label class="check"><input v-model="options.mvp" type="checkbox" />MVP</label><label class="check"><input v-model="options.table" type="checkbox" />ルアー別釣果表（上位8件）</label><label class="check"><input v-model="options.memo" type="checkbox" />釣行メモの抜粋</label><label class="check"><input v-model="options.weather" type="checkbox" />気象ログの要約</label><label class="check"><input v-model="options.visualAnalysis" type="checkbox" />釣果ビジュアル分析（3図）</label></fieldset>
       <p>1080 × 1350pxのPNGを作成します。設定や記録を変えた場合は作成し直してください。</p>
       <button type="button" :disabled="generating || sharing" @click="generate">{{ generating ? '画像を作成中…' : '画像プレビューを作成' }}</button>
       <img v-if="imageUrl" :src="imageUrl" class="preview" alt="釣行レポートPNGのプレビュー" width="1080" height="1350" />
@@ -122,7 +127,7 @@ async function copyText() {
       <a :href="xUrl" target="_blank" rel="noopener noreferrer">Xの投稿画面を開く（文面のみ）</a>
     </details>
     <p v-if="error" role="alert">{{ error }}</p>
-    <div ref="stage" class="render-stage" data-report-stage aria-hidden="true" inert><TripReportCard :report="report" :options="options" :mode="mode" :page="pagination.page" /></div>
+    <div ref="stage" class="render-stage" data-report-stage aria-hidden="true" inert><TripReportCard :report="report" :analysis="analysis" :analysis-filter="analysisFilter" :options="options" :mode="mode" :page="pagination.page" /></div>
   </section>
 </template>
 <style scoped>

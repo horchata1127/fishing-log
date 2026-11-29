@@ -1,10 +1,19 @@
 export async function renderReportPng(element: HTMLElement): Promise<Blob> {
   await document.fonts.ready
+  // An offline about:blank clone may not be controlled by the PWA's service worker.
+  // Carry already-loaded styles into it rather than requiring another CSS request.
+  const styles = [...document.styleSheets].map(sheet => {
+    try { return [...sheet.cssRules].map(rule => rule.cssText).join('\n') }
+    catch { return '' }
+  }).join('\n')
   const { default: html2canvas } = await import('html2canvas')
   const canvas = await html2canvas(element, {
     width: 1080, height: 1350, scale: 1, backgroundColor: '#f4f8f5', logging: false,
     windowWidth: 1200, windowHeight: 1600, scrollX: 0, scrollY: 0,
     onclone(document) {
+      const style = document.createElement('style')
+      style.textContent = styles
+      document.head.appendChild(style)
       const stage = document.querySelector<HTMLElement>('[data-report-stage]')
       if (stage) { stage.style.left = '0'; stage.style.top = '0' }
     },

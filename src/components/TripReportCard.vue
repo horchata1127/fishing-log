@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, onMounted, onUpdated, ref } from 'vue'
 import { excerpt, rateLabel, reportPage, type TripReport, type ReportOptions } from '../utils/tripReport'
-const props = defineProps<{ report: TripReport; options: ReportOptions; mode: 'summary' | 'lures'; page: number }>()
+import TripVisualAnalysis from './TripVisualAnalysis.vue'
+import type { AnalysisFilter, TripVisualAnalysis as VisualAnalysis } from '../utils/tripVisualAnalysis'
+const props = defineProps<{ report: TripReport; analysis: VisualAnalysis; analysisFilter: AnalysisFilter; options: ReportOptions; mode: 'summary' | 'lures'; page: number }>()
 const content = computed(() => reportPage(props.report, props.mode, props.page))
 const body = ref<HTMLElement>(), footer = ref<HTMLElement>(), scale = ref(1)
 function fit() {
@@ -43,6 +45,7 @@ onUpdated(fit)
     </section>
     <section v-if="options.memo && mode === 'summary' && report.memo" class="note"><h2>釣行メモ（抜粋）</h2><p>{{ excerpt(report.memo, 76) }}</p></section>
     <section v-if="options.weather && mode === 'summary' && report.weatherSummary" class="note"><h2>気象・環境（観測の要約）</h2><p>{{ excerpt(report.weatherSummary, 68) }}</p></section>
+    <TripVisualAnalysis v-if="options.visualAnalysis && mode === 'summary'" :analysis="analysis" :filter="analysisFilter" export-mode />
     </div>
     <footer ref="footer">Fishing Log <span>{{ mode === 'lures' ? `ルアー表 ${content.page + 1}/${content.pageCount}` : '釣りの記録を、次の一投へ。' }}</span></footer>
   </article>
