@@ -2,8 +2,8 @@ import { isCatch, observationLabel, skyLabels, type CatchRecord, type FishingTri
 import { buildCatchSummary, timelineTimestamp } from './tripTimeline'
 
 export interface LureReportRow { key: string; name: string; color: string; catches: number; lost: number }
-export interface ReportOptions { table: boolean; mvp: boolean; memo: boolean; weather: boolean }
-export const defaultReportOptions: ReportOptions = { table: true, mvp: true, memo: false, weather: false }
+export interface ReportOptions { table: boolean; mvp: boolean; memo: boolean; weather: boolean; visualAnalysis: boolean }
+export const defaultReportOptions: ReportOptions = { table: true, mvp: true, memo: false, weather: false, visualAnalysis: true }
 export const summaryRowLimit = 8, tablePageSize = 14
 
 /** Keep saved variant/ownership identities and appearance distinctions used by RC35. */
