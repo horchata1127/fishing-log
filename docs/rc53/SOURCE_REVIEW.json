@@ -1,0 +1,115 @@
+{
+  "checkedAt": "2026-12-05T13:02:26.540Z",
+  "productTitle": "Lesley 50HF（レスリー50HF）",
+  "vendor": "Rodio Craft",
+  "sourceUrl": "https://t-route.net/products/lesley-50hf-%E3%83%AC%E3%82%B9%E3%83%AA%E3%83%BC50hf",
+  "jsonUrl": "https://t-route.net/products/lesley-50hf-%E3%83%AC%E3%82%B9%E3%83%AA%E3%83%BC50hf.js",
+  "variants": [
+    {
+      "label": "#01 クリアー",
+      "variant": "68170365370582",
+      "url": "https://t-route.net/products/lesley-50hf-%E3%83%AC%E3%82%B9%E3%83%AA%E3%83%BC50hf?variant=68170365370582",
+      "status": 200,
+      "titlePresent": true,
+      "variantPresent": true
+    },
+    {
+      "label": "#02 トメノ神",
+      "variant": "68170365403350",
+      "url": "https://t-route.net/products/lesley-50hf-%E3%83%AC%E3%82%B9%E3%83%AA%E3%83%BC50hf?variant=68170365403350",
+      "status": 200,
+      "titlePresent": true,
+      "variantPresent": true
+    },
+    {
+      "label": "#03 ゴルオリ",
+      "variant": "68170365436118",
+      "url": "https://t-route.net/products/lesley-50hf-%E3%83%AC%E3%82%B9%E3%83%AA%E3%83%BC50hf?variant=68170365436118",
+      "status": 200,
+      "titlePresent": true,
+      "variantPresent": true
+    },
+    {
+      "label": "#04 タケハニーシルバー",
+      "variant": "68170365468886",
+      "url": "https://t-route.net/products/lesley-50hf-%E3%83%AC%E3%82%B9%E3%83%AA%E3%83%BC50hf?variant=68170365468886",
+      "status": 200,
+      "titlePresent": true,
+      "variantPresent": true
+    },
+    {
+      "label": "#05 きかいだーB",
+      "variant": "68170365501654",
+      "url": "https://t-route.net/products/lesley-50hf-%E3%83%AC%E3%82%B9%E3%83%AA%E3%83%BC50hf?variant=68170365501654",
+      "status": 200,
+      "titlePresent": true,
+      "variantPresent": true
+    },
+    {
+      "label": "#06 シルバーバックタケゴリ",
+      "variant": "68170365534422",
+      "url": "https://t-route.net/products/lesley-50hf-%E3%83%AC%E3%82%B9%E3%83%AA%E3%83%BC50hf?variant=68170365534422",
+      "status": 200,
+      "titlePresent": true,
+      "variantPresent": true
+    },
+    {
+      "label": "#07 ノブワカサギ",
+      "variant": "68170365567190",
+      "url": "https://t-route.net/products/lesley-50hf-%E3%83%AC%E3%82%B9%E3%83%AA%E3%83%BC50hf?variant=68170365567190",
+      "status": 200,
+      "titlePresent": true,
+      "variantPresent": true
+    },
+    {
+      "label": "#08 コパーブラウン",
+      "variant": "68170365599958",
+      "url": "https://t-route.net/products/lesley-50hf-%E3%83%AC%E3%82%B9%E3%83%AA%E3%83%BC50hf?variant=68170365599958",
+      "status": 200,
+      "titlePresent": true,
+      "variantPresent": true
+    }
+  ],
+  "images": [
+    {
+      "url": "https://cdn.shopify.com/s/files/1/0648/4783/9446/files/2026-11-27_16h09_39.png?v=1795766574",
+      "decoded": true,
+      "width": 1274,
+      "height": 1274,
+      "registered": false,
+      "reason": "External display permission not confirmed; use existing SVG fallback."
+    },
+    {
+      "url": "https://cdn.shopify.com/s/files/1/0648/4783/9446/files/2026-11-27_16h10_09.png?v=1795766574",
+      "decoded": true,
+      "width": 1735,
+      "height": 1735,
+      "registered": false,
+      "reason": "External display permission not confirmed; use existing SVG fallback."
+    }
+  ],
+  "terms": {
+    "url": "https://t-route.net/policies/terms-of-service",
+    "status": 200,
+    "copyrightMention": true,
+    "permission": "unconfirmed"
+  },
+  "corroboratingSources": [
+    "https://any-netshop.shop-pro.jp/?pid=193493678",
+    "https://www.area-island.com/?pid=195076501"
+  ],
+  "manufacturerSource": {
+    "status": "unconfirmed",
+    "retailerNamesAcceptedByUser": true,
+    "note": "User instructed adopting retailer names because Rodio Craft has no official website. Retailer chart was inspected; manufacturer authorship is unverified."
+  },
+  "jh": {
+    "url": "https://www.fishing-shop-jh.com/?gid=3232599&mode=grp&sort=n",
+    "status": 404,
+    "note": "Category is linked from Lesley parent; no verified individual product URL obtained."
+  },
+  "casting": {
+    "url": "https://castingnet.jp/shop/detail.php?no=269704&s=46",
+    "note": "Store arrival announcement; no verified individual-color online product URL obtained."
+  }
+}

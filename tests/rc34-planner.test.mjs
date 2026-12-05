@@ -28,7 +28,7 @@ async function compile(file) {
 const planner = await import(await compile('src/utils/lureMasterPlanner.ts'))
 const { previewLureMaster } = await import(await compile('src/utils/lureMasterPreview.ts'))
 const { lureMasterManifest: manifest, validateLureMasterManifest } = await import(await compile('src/data/lureMasterManifest.ts'))
-const rodioTargets = manifest.targets.filter(t => t.revisions.includes('RC45'))
+const rodioTargets = manifest.targets.filter(t => t.revisions.includes('RC45') || t.revisions.includes('RC53'))
 const rodioColors = rodioTargets.reduce((n,t)=>n+t.colors.length,0)
 const schema = await import(await compile('src/db/database.ts'))
 const { db } = schema

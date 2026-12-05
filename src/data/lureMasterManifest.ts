@@ -9,8 +9,9 @@ import { rc33Catalog } from './rc33Catalog'
 import { rc37Catalog, rc37Pending } from './rc37Catalog'
 import { rc38Catalog } from './rc38Catalog'
 import { rc45RodioCatalog } from './rc45RodioCatalog'
+import { rc53LesleyCatalog } from './rc53LesleyCatalog'
 
-export type CatalogRevision = 'RC19' | 'RC20' | 'RC21' | 'RC22' | 'RC28' | 'RC30' | 'RC31' | 'RC33' | 'RC37' | 'RC38' | 'RC45'
+export type CatalogRevision = 'RC19' | 'RC20' | 'RC21' | 'RC22' | 'RC28' | 'RC30' | 'RC31' | 'RC33' | 'RC37' | 'RC38' | 'RC45' | 'RC53'
 export type MatchingRule = 'legacy' | 'barbie' | 'classified' | 'palms' | 'rc33' | 'moca' | 'rodio'
 interface InputColor {
   name: string; code: string; label?: string; aliases?: readonly string[]; sourceUrl?: string
@@ -69,7 +70,7 @@ const barbieProducts = [
 
 function adapt(t: InputTarget, revision: CatalogRevision): MasterTarget {
   const rule: MatchingRule = revision === 'RC22' ? 'barbie' : revision === 'RC28' || revision === 'RC30' ? 'classified'
-    : revision === 'RC45' ? 'rodio' : revision === 'RC31' ? 'palms' : revision === 'RC33' ? 'rc33' : ['RC37', 'RC38'].includes(revision) ? 'moca' : 'legacy'
+    : revision === 'RC45' || revision === 'RC53' ? 'rodio' : revision === 'RC31' ? 'palms' : revision === 'RC33' ? 'rc33' : ['RC37', 'RC38'].includes(revision) ? 'moca' : 'legacy'
   return {
     key: targetKey(t), manufacturer: t.manufacturer, series: t.series, model: t.model, weight: t.weight,
     length: t.length, manufacturerAliases: [...t.manufacturerAliases], seriesAliases: [...t.seriesAliases], modelAliases: [...t.modelAliases],
@@ -143,7 +144,7 @@ export function validateLureMasterManifest(manifest: MasterManifest): void {
   }
 }
 
-export function buildManifest(includeRC38 = true, includeRC45 = includeRC38): MasterManifest {
+export function buildManifest(includeRC38 = true, includeRC45 = includeRC38, includeRC53 = includeRC45): MasterManifest {
   const hunt = rc20Catalog[0]!
   const rc19: InputTarget = { ...hunt, colors: [
     { code: 'T-15', name: 'シルバー', label: 'T-15 シルバー（SILVER）', aliases: ['シルバー', 'silver'] },
@@ -155,13 +156,14 @@ export function buildManifest(includeRC38 = true, includeRC45 = includeRC38): Ma
   ]
   if (includeRC38) packs.push(['RC38', rc38Catalog])
   if (includeRC45) packs.push(['RC45', rc45RodioCatalog])
+  if (includeRC53) packs.push(['RC53', rc53LesleyCatalog])
   const targets = new Map<string, MasterTarget>()
   for (const [revision, pack] of packs) for (const input of pack) {
     const target = adapt(input, revision), existing = targets.get(target.key)
     if (existing) merge(existing, target)
     else targets.set(target.key, target)
   }
-  const manifest: MasterManifest = { masterVersion: includeRC45 ? 'RC45-driftspin-bf-2026-11-23' : includeRC38 ? 'RC38-moca-rattle-2026-11-04' : 'RC37-moca-2026-11-03', matchingVersion: includeRC45 ? 4 : includeRC38 ? 3 : 2, targets: [...targets.values()],
+  const manifest: MasterManifest = { masterVersion: includeRC53 ? 'RC53-lesley-2026-12-05' : includeRC45 ? 'RC45-driftspin-bf-2026-11-23' : includeRC38 ? 'RC38-moca-rattle-2026-11-04' : 'RC37-moca-2026-11-03', matchingVersion: includeRC45 ? 4 : includeRC38 ? 3 : 2, targets: [...targets.values()],
     pending: [...rc28Pending.map(detail => ({ revision: 'RC28' as const, detail: structuredClone(detail) })),
       ...rc30Pending.map(detail => ({ revision: 'RC30' as const, detail: structuredClone(detail) })),
       ...rc37Pending.map(detail => ({ revision: 'RC37' as const, detail: includeRC38 && detail.name === 'MOCA DR Rattle 2HOOK'

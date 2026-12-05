@@ -119,8 +119,9 @@ function variantValue(t: MasterTarget, c: MasterColor, modelId: number): LureVar
       ...(revision === 'RC37' ? { verified: c.verified, checkedAt: '2026-11-03', verificationStatus: 'retailer-confirmed' } : {}),
       ...(revision === 'RC38' ? { verified: c.verified, checkedAt: '2026-11-04', verificationStatus: 'retailer-confirmed' } : {}),
       ...(revision === 'RC45' ? { verified: c.verified, checkedAt: '2026-11-23', verificationStatus: 'retailer-confirmed' } : {}),
+      ...(revision === 'RC53' ? { verified: c.verified, checkedAt: '2026-12-05', verificationStatus: 'retailer-confirmed' } : {}),
       ...(revision === 'RC22' ? {} : { colorCode: c.code, weightG: t.weight, lengthMm: t.length,
-        buoyancy: t.buoyancy, rattle: t.rattle, productUrl: revision === 'RC33' || revision === 'RC45' ? c.sourceUrl : t.sourceUrl }),
+        buoyancy: t.buoyancy, rattle: t.rattle, productUrl: revision === 'RC33' || revision === 'RC45' || revision === 'RC53' ? c.sourceUrl : t.sourceUrl }),
     },
   }
 }
