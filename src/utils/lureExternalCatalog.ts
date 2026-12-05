@@ -51,7 +51,8 @@ export function resolveLureExternalReference(
       (maker === 'RODIO CRAFT' || maker === 'TIMON' || maker === 'ROB LURE' ||
         maker === 'SMITH' && ref.sourceName === '城峰釣具店' && ref.product?.kind === 'individual-color' &&
         reviewedUrl(ref.product.url)?.hostname === 'www.fishing-shop-jh.com')) &&
-    sameName(ref.seriesName, option.seriesName) && sameName(ref.modelName, option.modelName) &&
+    [ref.seriesName, ...ref.seriesAliases ?? []].some(name => sameName(name, option.seriesName)) &&
+    [ref.modelName, ...ref.modelAliases ?? []].some(name => sameName(name, option.modelName)) &&
     matchesModel(ref.modelDetails, option.modelDetails!) &&
     matchesColor(ref, option) &&
     ref.sourceName.trim() && ref.verificationBasis.trim() && reviewedUrl(ref.evidenceUrl))

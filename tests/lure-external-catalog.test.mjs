@@ -29,6 +29,16 @@ test('matching uses normalized names, explicit color aliases and exact known mod
   assert.equal(resolve(option, [reference, reference]), undefined)
 })
 
+test('explicit series/model aliases preserve exact specifications and do not expand unrelated references', () => {
+  const aliased = { ...reference, seriesAliases: ['Test Alias'], modelAliases: ['Model Alias'] }
+  const legacy = { ...option, seriesName: 'Test Alias', modelName: 'Model Alias' }
+  assert.ok(resolve(legacy, [aliased]))
+  assert.equal(resolve(legacy, [reference]), undefined)
+  assert.equal(resolve({ ...legacy, modelDetails: { ...legacy.modelDetails, weightG: 2.4 } }, [aliased]), undefined)
+  assert.equal(resolve({ ...legacy, seriesName: 'Other' }, [aliased]), undefined)
+  assert.equal(resolve(legacy, [aliased, aliased]), undefined)
+})
+
 test('TIMON retailer product conditions are required independently of image conditions', () => {
   const retailer = { ...reference, sourceType: 'retailer', image: undefined }
   assert.equal(resolve(option, [retailer]), undefined)

@@ -121,8 +121,9 @@ function variantValue(t: MasterTarget, c: MasterColor, modelId: number): LureVar
       ...(revision === 'RC45' ? { verified: c.verified, checkedAt: '2026-11-23', verificationStatus: 'retailer-confirmed' } : {}),
       ...(revision === 'RC53' ? { verified: c.verified, checkedAt: '2026-12-05', verificationStatus: 'retailer-confirmed' } : {}),
       ...(revision === 'RC54' ? { verified: c.verified, checkedAt: '2026-12-05', verificationStatus: 'manufacturer-confirmed' } : {}),
+      ...(revision === 'RC55' ? { verified: c.verified, checkedAt: '2026-12-05', verificationStatus: 'retailer-confirmed' } : {}),
       ...(revision === 'RC22' ? {} : { colorCode: c.code, weightG: t.weight, lengthMm: t.length,
-        buoyancy: t.buoyancy, rattle: t.rattle, productUrl: ['RC33', 'RC45', 'RC53', 'RC54'].includes(revision) ? c.sourceUrl : t.sourceUrl }),
+        buoyancy: t.buoyancy, rattle: t.rattle, productUrl: ['RC33', 'RC45', 'RC53', 'RC54', 'RC55'].includes(revision) ? c.sourceUrl : t.sourceUrl }),
     },
   }
 }
@@ -176,6 +177,7 @@ export function planLureMaster(snapshot: LureMasterSnapshot, options: LureMaster
           t.blockedModelAliases!.some(alias => key(m.name, t) === key(alias, t)))) throw new Error('既存のMOCA DR RattleはF/SS未確認です。モデルの同一性を確認してください')
         if (s.lureModels.some(m => parentIds.has(m.seriesId) && m.seriesId !== parent?.id && matches(m.name, t.model, t.modelAliases, t))) throw new Error('同名モデルが別シリーズにあります')
         let model = one(s.lureModels.filter(m => parent && m.seriesId === parent.id && matches(m.name, t.model, t.modelAliases, t)), t.model)
+        if (t.revisions.includes('RC55') && model && model.lengthMm === undefined) throw new Error('既存NOA-Wの全長が未確認です。同一性を確認してください')
         if (t.rule === 'barbie' && !model && s.lureModels.some(m => parentIds.has(m.seriesId) && matches(m.name, t.series, t.seriesAliases, t) &&
           !manifest.targets.some(other => other.rule === 'barbie' && other.productVerified && m.weightG === other.weight && matches(m.name, other.model, other.modelAliases, other)))) throw new Error('タイプ未指定モデルがあります。F/SS/SSSを確認してください')
         if (model && (model.weightG !== undefined && model.weightG !== t.weight || t.requireWeight && model.weightG === undefined ||

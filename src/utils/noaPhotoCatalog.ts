@@ -13,8 +13,11 @@ export const noaFamilyKey = 'rodio-craft:noa'
 const fold = (s: string) => s.normalize('NFKC').replace(/\s/g, '').toLowerCase()
 const families = new Set(['noa', 'noajr.', 'noajr', 'noas', 'noab', 'noaboss', 'noa(b/jr./boss)'])
 export function isNoaOption(option: PhotoOption): boolean {
+  const model = option.modelName.normalize('NFKC')
+  // Even a legacy NOA-W accidentally filed under NOA must not inherit the ordinary NOA photo family.
+  if (/^NOA[\s‐‑‒–—−-]*W(?:$|[\s\d.(])/i.test(model)) return false
   return ['rodiocraft', 'ロデオクラフト'].includes(fold(option.manufacturerName)) &&
-    families.has(fold(option.seriesName)) && /^NOA(?:$|[\s.(]|Jr\b|Boss\b)/i.test(option.modelName.normalize('NFKC'))
+    families.has(fold(option.seriesName)) && /^NOA(?:$|[\s.(]|Jr\b|Boss\b)/i.test(model)
 }
 export function photoOptionIdentity(option: PhotoOption): string {
   return JSON.stringify([option.manufacturerName, option.seriesName, option.modelName, option.colorName].map(fold))

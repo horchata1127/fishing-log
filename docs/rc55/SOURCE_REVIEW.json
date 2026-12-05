@@ -1,0 +1,178 @@
+{
+  "checkedAt": "2026-12-05T13:41:13.692Z",
+  "sources": [
+    {
+      "name": "BackLash",
+      "url": "https://www.backlash.co.jp/item/4573151263984/",
+      "status": 200,
+      "normalColorsConfirmed": 6,
+      "weightG": 2.4
+    },
+    {
+      "name": "ウインズ",
+      "url": "https://store.shopping.yahoo.co.jp/windsweb2/rodeo-noaw24.html",
+      "status": 200,
+      "normalColorsConfirmed": 6,
+      "weightG": 2.4,
+      "lengthMm": 24.5
+    },
+    {
+      "name": "Fish Hook",
+      "url": "https://www.fish-hook.net/products/%E3%83%AD%E3%83%87%E3%82%AA%E3%82%AF%E3%83%A9%E3%83%95%E3%83%88-noa-w%E3%83%8E%E3%82%A2-%E3%83%80%E3%83%96%E3%83%AB-2-4g",
+      "status": 200,
+      "weightG": 2.4,
+      "lengthMm": 24.5
+    }
+  ],
+  "colors": [
+    {
+      "code": "01",
+      "name": "ゴールド",
+      "aliases": [],
+      "jan": "4573151263984",
+      "url": "https://www.fishing-shop-jh.com/?pid=177236084",
+      "sourceName": "城峰釣具店",
+      "status": 200,
+      "title": "ロデオクラフト ノア NOA-W 2.4g #1 ゴールド - 城峰釣具店 秩父の釣り具さん 通販サイト",
+      "image": {
+        "url": "https://img07.shop-pro.jp/PA01332/799/product/177236084.jpg?cmsp_timestamp=20230921113142",
+        "decoded": true,
+        "width": 540,
+        "height": 360
+      },
+      "embeddedImage": false,
+      "appearanceRegistered": false,
+      "note": "No ordinary NOA appearance, shared color ID or photograph is inherited. Image permission unconfirmed."
+    },
+    {
+      "code": "02",
+      "name": "シルバー",
+      "aliases": [],
+      "jan": "4573151263991",
+      "url": "https://www.fishing-shop-jh.com/?pid=177236087",
+      "sourceName": "城峰釣具店",
+      "status": 200,
+      "title": "ロデオクラフト ノア NOA-W 2.4g #2 シルバー - 城峰釣具店 秩父の釣り具さん 通販サイト",
+      "image": {
+        "url": "https://img07.shop-pro.jp/PA01332/799/product/177236087.jpg?cmsp_timestamp=20230921113155",
+        "decoded": true,
+        "width": 540,
+        "height": 360
+      },
+      "embeddedImage": false,
+      "appearanceRegistered": false,
+      "note": "No ordinary NOA appearance, shared color ID or photograph is inherited. Image permission unconfirmed."
+    },
+    {
+      "code": "80",
+      "name": "N.03",
+      "aliases": [
+        "No.3",
+        "N.O3",
+        "N.O 3",
+        "N 03"
+      ],
+      "jan": "4573151264004",
+      "url": "https://tackleallstar.com/products/4573151264004",
+      "sourceName": "タックル オール★スター",
+      "status": 200,
+      "title": "ロデオクラフト NOA W 2.4g #80 N 03 【ポスト投函可】 – タックル オール★スター",
+      "image": {
+        "url": "http://tackleallstar.com/cdn/shop/files/F04C8C1A-F730-4ADB-8850-2DA507152C76.png?v=1741253795&width=1200",
+        "decoded": true,
+        "width": 1200,
+        "height": 900
+      },
+      "embeddedImage": false,
+      "appearanceRegistered": false,
+      "note": "No ordinary NOA appearance, shared color ID or photograph is inherited. Image permission unconfirmed."
+    },
+    {
+      "code": "82",
+      "name": "2014ノブカラー",
+      "aliases": [],
+      "jan": "4573151264011",
+      "url": "https://tackleallstar.com/products/4573151264011",
+      "sourceName": "タックル オール★スター",
+      "status": 200,
+      "title": "ロデオクラフト NOA W 2.4g #82 2014ノブカラー 【ポスト投函可】 – タックル オール★スター",
+      "image": {
+        "url": "http://tackleallstar.com/cdn/shop/files/9AFD09BF-A2CE-4638-AE79-8713364568C4.png?v=1741253797&width=1200",
+        "decoded": true,
+        "width": 1200,
+        "height": 900
+      },
+      "embeddedImage": false,
+      "appearanceRegistered": false,
+      "note": "No ordinary NOA appearance, shared color ID or photograph is inherited. Image permission unconfirmed."
+    },
+    {
+      "code": "93",
+      "name": "2018松本カラー",
+      "aliases": [],
+      "jan": "4573151264028",
+      "url": "https://www.fishing-shop-jh.com/?pid=177236108",
+      "sourceName": "城峰釣具店",
+      "status": 200,
+      "title": "ロデオクラフト ノア NOA-W 2.4g #93 2018松本カラー - 城峰釣具店 秩父の釣り具さん 通販サイト",
+      "image": {
+        "url": "https://img07.shop-pro.jp/PA01332/799/product/177236108.jpg?cmsp_timestamp=20230921113237",
+        "decoded": true,
+        "width": 540,
+        "height": 360
+      },
+      "embeddedImage": false,
+      "appearanceRegistered": false,
+      "note": "No ordinary NOA appearance, shared color ID or photograph is inherited. Image permission unconfirmed."
+    },
+    {
+      "code": "94",
+      "name": "2019早乙女カラー",
+      "aliases": [],
+      "jan": "4573151264035",
+      "url": "https://tackleallstar.com/products/4573151264035",
+      "sourceName": "タックル オール★スター",
+      "status": 200,
+      "title": "ロデオクラフト NOA W 2.4g #94 2019早乙女カラー 【ポスト投函可】 – タックル オール★スター",
+      "image": {
+        "url": "http://tackleallstar.com/cdn/shop/files/CE13FCA8-F016-4BAA-A51A-AD9D99ED5205.png?v=1741253792&width=1200",
+        "decoded": true,
+        "width": 1200,
+        "height": 900
+      },
+      "embeddedImage": false,
+      "appearanceRegistered": false,
+      "note": "No ordinary NOA appearance, shared color ID or photograph is inherited. Image permission unconfirmed."
+    }
+  ],
+  "policies": [
+    {
+      "url": "https://www.fishing-shop-jh.com/?mode=sk",
+      "status": 200,
+      "imageEmbeddingPermission": "unconfirmed"
+    },
+    {
+      "url": "https://tackleallstar.com/policies/terms-of-service",
+      "status": 200,
+      "imageEmbeddingPermission": "unconfirmed"
+    }
+  ],
+  "casting": {
+    "result": "Known JAN product URLs returned HTTP 202 challenge/empty title. Not adopted."
+  },
+  "limitedColorResearch": {
+    "result": "No retailer-confirmed NOA-W-specific limited/shop-original colors found within this review; existence is not ruled out. Ordinary NOA limited colors were excluded.",
+    "queries": [
+      "ロデオクラフト NOA-W 限定",
+      "ロデオクラフト ノアダブル オリカラ",
+      "ロデオクラフト ノアW オリジナルカラー",
+      "NOA-W 1091"
+    ],
+    "retailerPages": [
+      "https://www.fishing-shop-jh.com/?gid=2904886&mode=grp&sort=n",
+      "https://www.kitiya.jp/?gid=2590128&mode=grp",
+      "https://hama.shop-pro.jp/?cbid=2849827&csid=0&mode=cate&page=3&sort=n",
+      "https://www.backlash.co.jp/sp/item_list/0261913/?kop=1&lm=100&md=1&od=1"
+    ]
+  }
+}
