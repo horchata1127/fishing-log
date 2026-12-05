@@ -1,0 +1,30 @@
+{
+  "standardBefore": {
+    "series": 34,
+    "models": 98,
+    "colors": 1752
+  },
+  "standardAfter": {
+    "series": 35,
+    "models": 99,
+    "colors": 1758
+  },
+  "importedBefore": {
+    "lureManufacturers": 81,
+    "lureSeries": 159,
+    "lureModels": 388,
+    "lureVariants": 3726,
+    "lureVisualProfiles": 1458
+  },
+  "importedAfter": {
+    "lureManufacturers": 81,
+    "lureSeries": 160,
+    "lureModels": 389,
+    "lureVariants": 3732,
+    "lureVisualProfiles": 1458
+  },
+  "version": 12,
+  "sourceSha256": "40b3001f8cdb5900be69e3fa73ab11fb2dcce4ef512c8e8ab3eea4c77389eae6",
+  "originalRecordsPreserved": true,
+  "repeatedAdditions": 0
+}

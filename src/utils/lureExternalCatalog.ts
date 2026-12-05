@@ -48,14 +48,17 @@ export function resolveLureExternalReference(
   if (isNoaOption(option) !== noaProductFallback || !maker || !option.modelDetails) return
   const matched = references.filter(ref => externalManufacturer(ref.manufacturerName) === maker &&
     (ref.sourceType === 'manufacturer' || ref.sourceType === 'retailer' &&
-      (maker === 'RODIO CRAFT' || maker === 'TIMON' || maker === 'ROB LURE')) &&
-    sameName(ref.seriesName, option.seriesName) && sameName(ref.modelName, option.modelName) &&
+      (maker === 'RODIO CRAFT' || maker === 'TIMON' || maker === 'ROB LURE' ||
+        maker === 'SMITH' && ref.sourceName === '城峰釣具店' && ref.product?.kind === 'individual-color' &&
+        reviewedUrl(ref.product.url)?.hostname === 'www.fishing-shop-jh.com')) &&
+    [ref.seriesName, ...ref.seriesAliases ?? []].some(name => sameName(name, option.seriesName)) &&
+    [ref.modelName, ...ref.modelAliases ?? []].some(name => sameName(name, option.modelName)) &&
     matchesModel(ref.modelDetails, option.modelDetails!) &&
     matchesColor(ref, option) &&
     ref.sourceName.trim() && ref.verificationBasis.trim() && reviewedUrl(ref.evidenceUrl))
   if (matched.length !== 1) return
   const ref = matched[0]!
-  const linksRequireConditions = (maker === 'TIMON' || maker === 'ROB LURE') && ref.sourceType === 'retailer'
+  const linksRequireConditions = (maker === 'TIMON' || maker === 'ROB LURE' || maker === 'SMITH') && ref.sourceType === 'retailer'
   const productUrl = ref.product?.verified && (!linksRequireConditions || reviewedUrl(ref.product.conditionsEvidence ?? ''))
     ? reviewedUrl(ref.product.url)?.href
     : undefined

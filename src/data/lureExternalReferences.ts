@@ -3,6 +3,9 @@ import { timonRetailerExternalReferences } from './timonRetailerExternalReferenc
 import { smithExternalReferences } from './smithExternalReferences'
 import { palmsExternalReferences } from './palmsExternalReferences'
 import { robLureExternalReferences } from './robLureExternalReferences'
+import { lesleyExternalReferences } from './lesleyExternalReferences'
+import { kurunExternalReferences } from './kurunExternalReferences'
+import { noawExternalReferences } from './noawExternalReferences'
 
 export interface ExternalModelDetails {
   weightG?: number
@@ -15,7 +18,9 @@ export interface ExternalModelDetails {
 export interface LureExternalReference {
   manufacturerName: string
   seriesName: string
+  seriesAliases?: readonly string[]
   modelName: string
+  modelAliases?: readonly string[]
   modelDetails: ExternalModelDetails
   colorName: string
   colorCode?: string
@@ -40,5 +45,5 @@ export interface LureExternalReference {
 
 export const lureExternalReferences: readonly LureExternalReference[] = [
   ...rodioExternalReferences, ...timonRetailerExternalReferences, ...smithExternalReferences,
-  ...palmsExternalReferences, ...robLureExternalReferences,
+  ...palmsExternalReferences, ...robLureExternalReferences, ...lesleyExternalReferences, ...kurunExternalReferences, ...noawExternalReferences,
 ]

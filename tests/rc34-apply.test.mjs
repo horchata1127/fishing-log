@@ -47,9 +47,9 @@ const schema = await import(await compile('src/db/database.ts'))
 const engine = await import(await compile('src/utils/lureMasterApply.ts'))
 const historyApi = await import(await compile('src/utils/lureMasterHistory.ts'))
 const { lureMasterManifest: manifest } = await import(await compile('src/data/lureMasterManifest.ts'))
-const rodioTargets = manifest.targets.filter(t=>t.revisions.includes('RC45'))
+const rodioTargets = manifest.targets.filter(t=>t.revisions.includes('RC45') || t.revisions.includes('RC53') || t.revisions.includes('RC54') || t.revisions.includes('RC55'))
 const rodioColors = rodioTargets.reduce((n,t)=>n+t.colors.length,0)
-const rodioSeries = new Set(rodioTargets.map(t=>t.series)).size
+const rodioSeries = new Set(rodioTargets.filter(t=>t.manufacturer === 'RODIO CRAFT').map(t=>t.series)).size
 const legacy33 = await import(await compile('src/utils/rc33Catalog.ts'))
 const backup = await import(await compile('src/utils/backup.ts'))
 const { createVisualSnapshot } = await import(await compile('src/utils/visualColorStorage.ts'))
@@ -99,7 +99,7 @@ after(async () => {
 
 test('first actual apply and repeat are atomic, add-only, preserve every existing ID/value and keep ownership OFF', async () => {
   const u = updater(), before = await dataState(), p = await u.preview(), first = await u.apply(p.comparisonToken)
-  assert.deepEqual(added(first), { lureManufacturers: 0, lureSeries: 30 + rodioSeries, lureModels: 80 + rodioTargets.length, lureVariants: 1288 + rodioColors, myLures: 0, lureVisualProfiles: 41 })
+  assert.deepEqual(added(first), { lureManufacturers: 0, lureSeries: 30 + rodioSeries, lureModels: 80 + rodioTargets.length, lureVariants: 1288 + rodioColors, myLures: 0, lureVisualProfiles: 54 })
   assert.deepEqual(first.history.counts, first.counts)
   assert.equal(first.history.status, 'succeeded_with_holds'); assert.equal(first.counts.lureVariants.held, 11)
   assert.ok(first.history.details.some(d => d.reason.includes('http')))
@@ -107,7 +107,7 @@ test('first actual apply and repeat are atomic, add-only, preserve every existin
   assert.equal(first.history.options.includePurchases, false)
   const after = await dataState(); preserves(before, after); assert.deepEqual(after.myLures, before.myLures)
   for (const [name, count] of Object.entries(added(first))) assert.equal(after[name].length - before[name].length, count)
-  assert.equal(after.lureVisualProfiles.filter(p => p.origin === 'photo').length, 29)
+  assert.equal(after.lureVisualProfiles.filter(p => p.origin === 'photo').length, 42)
   assert.equal(after.lureVisualProfiles.filter(p => p.origin === 'name').length, 12)
   assert.equal(first.plan.unknownColors, 20)
   const second = await u.apply((await u.preview()).comparisonToken)
@@ -143,7 +143,7 @@ test('existing RC33 61 colors, 11 purchased records and 41 profiles are unchange
   const result = await u.apply((await u.preview({ includePurchases: true })).comparisonToken, { includePurchases: true })
   assert.equal(result.counts.lureVariants.added, 1227 + rodioColors)
   assert.equal(result.counts.lureVariants.retained, 61)
-  assert.equal(result.counts.myLures.added, 0); assert.equal(result.counts.lureVisualProfiles.added, 0)
+  assert.equal(result.counts.myLures.added, 0); assert.equal(result.counts.lureVisualProfiles.added, 13)
   preserves(before, await dataState())
 })
 
@@ -281,7 +281,7 @@ for (const webLocks of [true, false]) test(`two independent DB connections seria
     assert.equal(results.filter(r => r.status === 'fulfilled').length, 1)
     assert.equal(results.find(r => r.status === 'rejected').reason.code, 'STALE_PREVIEW')
     assert.equal(await db.lureVariants.count(), 1289 + rodioColors); assert.equal(await db.myLures.count(), 12)
-    assert.equal(await db.lureVisualProfiles.count(), 42)
+    assert.equal(await db.lureVisualProfiles.count(), 55)
     const rows = await db.lureMasterImportHistory.toArray()
     assert.equal(rows.filter(r => r.status === 'failed').length, 1)
     assert.equal(rows.filter(r => r.status === 'succeeded_with_holds').length, 1)
