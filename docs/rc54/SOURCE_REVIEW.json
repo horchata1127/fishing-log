@@ -1,0 +1,565 @@
+{
+  "checkedAt": "2026-12-05T13:16:53.149Z",
+  "officialUrl": "https://www.smith.jp/product/trout/kurun/kurun.html",
+  "officialStatus": 200,
+  "lengthMm": 45,
+  "weightG": 1.5,
+  "colorCount": 13,
+  "colors": [
+    {
+      "code": "01",
+      "name": "FLピンク",
+      "productUrl": "https://www.fishing-shop-jh.com/?pid=193262132",
+      "officialImage": {
+        "url": "https://www.smith.jp/product/trout/kurun/c_01.png",
+        "decoded": true,
+        "width": 800,
+        "height": 800
+      },
+      "retailer": {
+        "candidateUrl": "https://www.fishing-shop-jh.com/?pid=193262132",
+        "status": 200,
+        "title": "スミス くるん Type2 1.5g #01 FLピンク - 城峰釣具店 秩父の釣り具さん 通販サイト",
+        "adopted": true,
+        "image": {
+          "url": "https://img07.shop-pro.jp/PA01332/799/product/193262132.jpg?cmsp_timestamp=20261120113735",
+          "decoded": true,
+          "width": 540,
+          "height": 360
+        }
+      },
+      "appearance": {
+        "version": 1,
+        "paletteVersion": 1,
+        "layout": "spoon",
+        "regions": {
+          "front": {
+            "colors": [
+              "pink"
+            ],
+            "attributes": [
+              "fluorescent"
+            ]
+          }
+        }
+      },
+      "reusesType1Appearance": true,
+      "visualReview": "Visible-face palette matches the existing Type1 palette; reviewed independently against the official chart and available Type2 photo.",
+      "embeddedImage": false,
+      "imagePermission": "unconfirmed"
+    },
+    {
+      "code": "02",
+      "name": "クリアーピンクBP",
+      "productUrl": "https://www.fishing-shop-jh.com/?pid=193262179",
+      "officialImage": {
+        "url": "https://www.smith.jp/product/trout/kurun/c_02.png",
+        "decoded": true,
+        "width": 800,
+        "height": 800
+      },
+      "retailer": {
+        "candidateUrl": "https://www.fishing-shop-jh.com/?pid=193262179",
+        "status": 200,
+        "title": "スミス くるん Type2 1.5g #02 クリアーピンクBP - 城峰釣具店 秩父の釣り具さん 通販サイト",
+        "adopted": true,
+        "image": {
+          "url": "https://img07.shop-pro.jp/PA01332/799/product/193262179.jpg?cmsp_timestamp=20261120113745",
+          "decoded": true,
+          "width": 540,
+          "height": 360
+        }
+      },
+      "appearance": {
+        "version": 1,
+        "paletteVersion": 1,
+        "layout": "spoon",
+        "regions": {
+          "front": {
+            "colors": [
+              "pink"
+            ],
+            "attributes": [
+              "transparent"
+            ]
+          }
+        }
+      },
+      "reusesType1Appearance": true,
+      "visualReview": "Visible-face palette matches the existing Type1 palette; reviewed independently against the official chart and available Type2 photo.",
+      "embeddedImage": false,
+      "imagePermission": "unconfirmed"
+    },
+    {
+      "code": "03",
+      "name": "FLレッドピンク",
+      "productUrl": "https://www.fishing-shop-jh.com/?pid=193262190",
+      "officialImage": {
+        "url": "https://www.smith.jp/product/trout/kurun/c_03.png",
+        "decoded": true,
+        "width": 800,
+        "height": 800
+      },
+      "retailer": {
+        "candidateUrl": "https://www.fishing-shop-jh.com/?pid=193262190",
+        "status": 200,
+        "title": "スミス くるん Type2 1.5g #03 FLレッドピンク - 城峰釣具店 秩父の釣り具さん 通販サイト",
+        "adopted": true,
+        "image": {
+          "url": "https://img07.shop-pro.jp/PA01332/799/product/193262190.jpg?cmsp_timestamp=20261120113754",
+          "decoded": true,
+          "width": 540,
+          "height": 360
+        }
+      },
+      "appearance": {
+        "version": 1,
+        "paletteVersion": 1,
+        "layout": "spoon",
+        "regions": {
+          "front": {
+            "colors": [
+              "red",
+              "pink"
+            ],
+            "attributes": [
+              "fluorescent"
+            ]
+          }
+        }
+      },
+      "reusesType1Appearance": false,
+      "visualReview": "Visible red/pink transition: Type2 uses red + pink; Type1 data remains untouched.",
+      "embeddedImage": false,
+      "imagePermission": "unconfirmed"
+    },
+    {
+      "code": "04",
+      "name": "クリアーレッド",
+      "productUrl": "https://www.fishing-shop-jh.com/?pid=193262198",
+      "officialImage": {
+        "url": "https://www.smith.jp/product/trout/kurun/c_04.png",
+        "decoded": true,
+        "width": 800,
+        "height": 800
+      },
+      "retailer": {
+        "candidateUrl": "https://www.fishing-shop-jh.com/?pid=193262198",
+        "status": 200,
+        "title": "スミス くるん Type2 1.5g #04 クリアーレッド - 城峰釣具店 秩父の釣り具さん 通販サイト",
+        "adopted": true,
+        "image": {
+          "url": "https://img07.shop-pro.jp/PA01332/799/product/193262198.jpg?cmsp_timestamp=20261120113804",
+          "decoded": true,
+          "width": 540,
+          "height": 360
+        }
+      },
+      "appearance": {
+        "version": 1,
+        "paletteVersion": 1,
+        "layout": "spoon",
+        "regions": {
+          "front": {
+            "colors": [
+              "red"
+            ],
+            "attributes": [
+              "transparent"
+            ]
+          }
+        }
+      },
+      "reusesType1Appearance": true,
+      "visualReview": "Visible-face palette matches the existing Type1 palette; reviewed independently against the official chart and available Type2 photo.",
+      "embeddedImage": false,
+      "imagePermission": "unconfirmed"
+    },
+    {
+      "code": "05",
+      "name": "FLチャート",
+      "productUrl": "https://www.fishing-shop-jh.com/?pid=193262204",
+      "officialImage": {
+        "url": "https://www.smith.jp/product/trout/kurun/c_05.png",
+        "decoded": true,
+        "width": 800,
+        "height": 800
+      },
+      "retailer": {
+        "candidateUrl": "https://www.fishing-shop-jh.com/?pid=193262204",
+        "status": 200,
+        "title": "スミス くるん Type2 1.5g #05 FLチャート - 城峰釣具店 秩父の釣り具さん 通販サイト",
+        "adopted": true,
+        "image": {
+          "url": "https://img07.shop-pro.jp/PA01332/799/product/193262204.jpg?cmsp_timestamp=20261120113818",
+          "decoded": true,
+          "width": 540,
+          "height": 360
+        }
+      },
+      "appearance": {
+        "version": 1,
+        "paletteVersion": 1,
+        "layout": "spoon",
+        "regions": {
+          "front": {
+            "colors": [
+              "chartreuse"
+            ],
+            "attributes": [
+              "fluorescent"
+            ]
+          }
+        }
+      },
+      "reusesType1Appearance": true,
+      "visualReview": "Visible-face palette matches the existing Type1 palette; reviewed independently against the official chart and available Type2 photo.",
+      "embeddedImage": false,
+      "imagePermission": "unconfirmed"
+    },
+    {
+      "code": "06",
+      "name": "クリアーチャート",
+      "productUrl": "https://www.fishing-shop-jh.com/?pid=193262210",
+      "officialImage": {
+        "url": "https://www.smith.jp/product/trout/kurun/c_06.png",
+        "decoded": true,
+        "width": 800,
+        "height": 800
+      },
+      "retailer": {
+        "candidateUrl": "https://www.fishing-shop-jh.com/?pid=193262210",
+        "status": 200,
+        "title": "スミス くるん Type2 1.5g #06 クリアーチャート - 城峰釣具店 秩父の釣り具さん 通販サイト",
+        "adopted": true,
+        "image": {
+          "url": "https://img07.shop-pro.jp/PA01332/799/product/193262210.jpg?cmsp_timestamp=20261120113829",
+          "decoded": true,
+          "width": 540,
+          "height": 360
+        }
+      },
+      "appearance": {
+        "version": 1,
+        "paletteVersion": 1,
+        "layout": "spoon",
+        "regions": {
+          "front": {
+            "colors": [
+              "chartreuse"
+            ],
+            "attributes": [
+              "transparent"
+            ]
+          }
+        }
+      },
+      "reusesType1Appearance": true,
+      "visualReview": "Visible-face palette matches the existing Type1 palette; reviewed independently against the official chart and available Type2 photo.",
+      "embeddedImage": false,
+      "imagePermission": "unconfirmed"
+    },
+    {
+      "code": "07",
+      "name": "FLライムチャート",
+      "productUrl": "https://www.fishing-shop-jh.com/?pid=193262216",
+      "officialImage": {
+        "url": "https://www.smith.jp/product/trout/kurun/c_07.png",
+        "decoded": true,
+        "width": 800,
+        "height": 800
+      },
+      "retailer": {
+        "candidateUrl": "https://www.fishing-shop-jh.com/?pid=193262216",
+        "status": 200,
+        "title": "スミス くるん Type2 1.5g #07 FLライムチャート - 城峰釣具店 秩父の釣り具さん 通販サイト",
+        "adopted": true,
+        "image": {
+          "url": "https://img07.shop-pro.jp/PA01332/799/product/193262216.jpg?cmsp_timestamp=20261120113838",
+          "decoded": true,
+          "width": 540,
+          "height": 360
+        }
+      },
+      "appearance": {
+        "version": 1,
+        "paletteVersion": 1,
+        "layout": "spoon",
+        "regions": {
+          "front": {
+            "colors": [
+              "lime"
+            ],
+            "attributes": [
+              "fluorescent"
+            ]
+          }
+        }
+      },
+      "reusesType1Appearance": true,
+      "visualReview": "Visible-face palette matches the existing Type1 palette; reviewed independently against the official chart and available Type2 photo.",
+      "embeddedImage": false,
+      "imagePermission": "unconfirmed"
+    },
+    {
+      "code": "08",
+      "name": "カラシ",
+      "productUrl": "https://www.smith.jp/product/trout/kurun/kurun.html",
+      "officialImage": {
+        "url": "https://www.smith.jp/product/trout/kurun/c_08.png",
+        "decoded": true,
+        "width": 800,
+        "height": 800
+      },
+      "retailer": {
+        "candidateUrl": "https://www.fishing-shop-jh.com/?pid=193262221",
+        "status": 404,
+        "title": "城峰釣具店 秩父の釣り具さん 通販サイト",
+        "adopted": false
+      },
+      "appearance": {
+        "version": 1,
+        "paletteVersion": 1,
+        "layout": "spoon",
+        "regions": {
+          "front": {
+            "colors": [
+              "mustard"
+            ],
+            "attributes": []
+          }
+        }
+      },
+      "reusesType1Appearance": true,
+      "visualReview": "Visible-face palette matches the existing Type1 palette; reviewed independently against the official chart and available Type2 photo.",
+      "embeddedImage": false,
+      "imagePermission": "unconfirmed"
+    },
+    {
+      "code": "09",
+      "name": "クリアーオリーブ",
+      "productUrl": "https://www.fishing-shop-jh.com/?pid=193262230",
+      "officialImage": {
+        "url": "https://www.smith.jp/product/trout/kurun/c_09.png",
+        "decoded": true,
+        "width": 800,
+        "height": 800
+      },
+      "retailer": {
+        "candidateUrl": "https://www.fishing-shop-jh.com/?pid=193262230",
+        "status": 200,
+        "title": "スミス くるん Type2 1.5g #09 クリアーオリーブ - 城峰釣具店 秩父の釣り具さん 通販サイト",
+        "adopted": true,
+        "image": {
+          "url": "https://img07.shop-pro.jp/PA01332/799/product/193262230.jpg?cmsp_timestamp=20261120113900",
+          "decoded": true,
+          "width": 540,
+          "height": 360
+        }
+      },
+      "appearance": {
+        "version": 1,
+        "paletteVersion": 1,
+        "layout": "spoon",
+        "regions": {
+          "front": {
+            "colors": [
+              "olive"
+            ],
+            "attributes": [
+              "transparent"
+            ]
+          }
+        }
+      },
+      "reusesType1Appearance": true,
+      "visualReview": "Visible-face palette matches the existing Type1 palette; reviewed independently against the official chart and available Type2 photo.",
+      "embeddedImage": false,
+      "imagePermission": "unconfirmed"
+    },
+    {
+      "code": "10",
+      "name": "マットクリアーブラウン",
+      "productUrl": "https://www.fishing-shop-jh.com/?pid=193262237",
+      "officialImage": {
+        "url": "https://www.smith.jp/product/trout/kurun/c_10.png",
+        "decoded": true,
+        "width": 800,
+        "height": 800
+      },
+      "retailer": {
+        "candidateUrl": "https://www.fishing-shop-jh.com/?pid=193262237",
+        "status": 200,
+        "title": "スミス くるん Type2 1.5g #10 マットクリアーブラウン - 城峰釣具店 秩父の釣り具さん 通販サイト",
+        "adopted": true,
+        "image": {
+          "url": "https://img07.shop-pro.jp/PA01332/799/product/193262237.jpg?cmsp_timestamp=20261120113909",
+          "decoded": true,
+          "width": 540,
+          "height": 360
+        }
+      },
+      "appearance": {
+        "version": 1,
+        "paletteVersion": 1,
+        "layout": "spoon",
+        "regions": {
+          "front": {
+            "colors": [
+              "brown"
+            ],
+            "attributes": [
+              "transparent",
+              "matte"
+            ]
+          }
+        }
+      },
+      "reusesType1Appearance": true,
+      "visualReview": "Visible-face palette matches the existing Type1 palette; reviewed independently against the official chart and available Type2 photo.",
+      "embeddedImage": false,
+      "imagePermission": "unconfirmed"
+    },
+    {
+      "code": "11",
+      "name": "マットブラウン",
+      "productUrl": "https://www.fishing-shop-jh.com/?pid=193262244",
+      "officialImage": {
+        "url": "https://www.smith.jp/product/trout/kurun/c_11.png",
+        "decoded": true,
+        "width": 800,
+        "height": 800
+      },
+      "retailer": {
+        "candidateUrl": "https://www.fishing-shop-jh.com/?pid=193262244",
+        "status": 200,
+        "title": "スミス くるん Type2 1.5g #11 マットブラウン - 城峰釣具店 秩父の釣り具さん 通販サイト",
+        "adopted": true,
+        "image": {
+          "url": "https://img07.shop-pro.jp/PA01332/799/product/193262244.jpg?cmsp_timestamp=20261120113918",
+          "decoded": true,
+          "width": 540,
+          "height": 360
+        }
+      },
+      "appearance": {
+        "version": 1,
+        "paletteVersion": 1,
+        "layout": "spoon",
+        "regions": {
+          "front": {
+            "colors": [
+              "brown"
+            ],
+            "attributes": [
+              "matte"
+            ]
+          }
+        }
+      },
+      "reusesType1Appearance": true,
+      "visualReview": "Visible-face palette matches the existing Type1 palette; reviewed independently against the official chart and available Type2 photo.",
+      "embeddedImage": false,
+      "imagePermission": "unconfirmed"
+    },
+    {
+      "code": "12",
+      "name": "オリーブドラブ",
+      "productUrl": "https://www.fishing-shop-jh.com/?pid=193262250",
+      "officialImage": {
+        "url": "https://www.smith.jp/product/trout/kurun/c_12.png",
+        "decoded": true,
+        "width": 800,
+        "height": 800
+      },
+      "retailer": {
+        "candidateUrl": "https://www.fishing-shop-jh.com/?pid=193262250",
+        "status": 200,
+        "title": "スミス くるん Type2 1.5g #12 オリーブドラブ - 城峰釣具店 秩父の釣り具さん 通販サイト",
+        "adopted": true,
+        "image": {
+          "url": "https://img07.shop-pro.jp/PA01332/799/product/193262250.jpg?cmsp_timestamp=20261120113928",
+          "decoded": true,
+          "width": 540,
+          "height": 360
+        }
+      },
+      "appearance": {
+        "version": 1,
+        "paletteVersion": 1,
+        "layout": "spoon",
+        "regions": {
+          "front": {
+            "colors": [
+              "olive"
+            ],
+            "attributes": []
+          }
+        }
+      },
+      "reusesType1Appearance": true,
+      "visualReview": "Visible-face palette matches the existing Type1 palette; reviewed independently against the official chart and available Type2 photo.",
+      "embeddedImage": false,
+      "imagePermission": "unconfirmed"
+    },
+    {
+      "code": "13",
+      "name": "マットブラック",
+      "productUrl": "https://www.fishing-shop-jh.com/?pid=193262256",
+      "officialImage": {
+        "url": "https://www.smith.jp/product/trout/kurun/c_13.png",
+        "decoded": true,
+        "width": 800,
+        "height": 800
+      },
+      "retailer": {
+        "candidateUrl": "https://www.fishing-shop-jh.com/?pid=193262256",
+        "status": 200,
+        "title": "スミス くるん Type2 1.5g #13 マットブラック - 城峰釣具店 秩父の釣り具さん 通販サイト",
+        "adopted": true,
+        "image": {
+          "url": "https://img07.shop-pro.jp/PA01332/799/product/193262256.jpg?cmsp_timestamp=20261120113938",
+          "decoded": true,
+          "width": 540,
+          "height": 360
+        }
+      },
+      "appearance": {
+        "version": 1,
+        "paletteVersion": 1,
+        "layout": "spoon",
+        "regions": {
+          "front": {
+            "colors": [
+              "black"
+            ],
+            "attributes": [
+              "matte"
+            ]
+          }
+        }
+      },
+      "reusesType1Appearance": true,
+      "visualReview": "Visible-face palette matches the existing Type1 palette; reviewed independently against the official chart and available Type2 photo.",
+      "embeddedImage": false,
+      "imagePermission": "unconfirmed"
+    }
+  ],
+  "terms": [
+    {
+      "url": "https://www.smith.jp/html/201308-attetion.html",
+      "status": 200,
+      "embeddingPermission": "unconfirmed"
+    },
+    {
+      "url": "https://www.fishing-shop-jh.com/?mode=sk",
+      "status": 200,
+      "embeddingPermission": "unconfirmed"
+    }
+  ],
+  "casting": {
+    "url": "https://castingnet.jp/shop/detail.php?no=269650&s=43",
+    "result": "Type2 / 1.5g arrival announcement found; no verified individual-color online SKU obtained."
+  },
+  "imagePolicy": "Display only reviewed SVG appearance. No external image embedding permission confirmed; no image files included."
+}

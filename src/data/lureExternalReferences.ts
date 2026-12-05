@@ -4,6 +4,7 @@ import { smithExternalReferences } from './smithExternalReferences'
 import { palmsExternalReferences } from './palmsExternalReferences'
 import { robLureExternalReferences } from './robLureExternalReferences'
 import { lesleyExternalReferences } from './lesleyExternalReferences'
+import { kurunExternalReferences } from './kurunExternalReferences'
 
 export interface ExternalModelDetails {
   weightG?: number
@@ -41,5 +42,5 @@ export interface LureExternalReference {
 
 export const lureExternalReferences: readonly LureExternalReference[] = [
   ...rodioExternalReferences, ...timonRetailerExternalReferences, ...smithExternalReferences,
-  ...palmsExternalReferences, ...robLureExternalReferences, ...lesleyExternalReferences,
+  ...palmsExternalReferences, ...robLureExternalReferences, ...lesleyExternalReferences, ...kurunExternalReferences,
 ]
