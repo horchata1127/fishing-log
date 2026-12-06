@@ -195,7 +195,7 @@ test('TIMON retailer link keeps the exact type, optional image and existing reco
   await dictionary.getByLabel('辞書検索').fill('霞オリーブ')
   const row = dictionary.locator('[data-variant-id="40"]')
   const link = row.getByRole('link', { name: '写真を見る' })
-  await expect(link).toHaveAttribute('href', 'https://store.castingnet.jp/shop/g/g4525807340297/')
+  await expect(link).toHaveAttribute('href', 'https://www.fish-hook.net/products/timon-focus-chibi-panicra?variant=68490117972272')
   await expect(link).toHaveAttribute('target', '_blank')
   await context.setOffline(true)
   await expect(row.getByRole('img', { name: '汎用ルアーアイコン' })).toBeVisible()

@@ -6,6 +6,7 @@ import { robLureExternalReferences } from './robLureExternalReferences'
 import { lesleyExternalReferences } from './lesleyExternalReferences'
 import { kurunExternalReferences } from './kurunExternalReferences'
 import { noawExternalReferences } from './noawExternalReferences'
+import { panicraFocusExternalReferences } from './panicraFocusExternalReferences'
 
 export interface ExternalModelDetails {
   weightG?: number
@@ -44,6 +45,7 @@ export interface LureExternalReference {
 }
 
 export const lureExternalReferences: readonly LureExternalReference[] = [
-  ...rodioExternalReferences, ...timonRetailerExternalReferences, ...smithExternalReferences,
+  ...rodioExternalReferences, ...timonRetailerExternalReferences.filter(r => !panicraFocusExternalReferences.some(p =>
+    p.seriesName === r.seriesName && p.modelName === r.modelName && p.colorName === r.colorName)), ...panicraFocusExternalReferences, ...smithExternalReferences,
   ...palmsExternalReferences, ...robLureExternalReferences, ...lesleyExternalReferences, ...kurunExternalReferences, ...noawExternalReferences,
 ]

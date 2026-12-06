@@ -1,0 +1,97 @@
+{
+  "checkedAt": "2026-12-06T21:08:17.684Z",
+  "candidates": [
+    {
+      "model": "Chibi PaniCra DR-SS",
+      "color": "VIBESオリーブ",
+      "jan": "4525807340303",
+      "url": "https://store.castingnet.jp/shop/g/g4525807340303/",
+      "status": 202,
+      "title": "",
+      "modelMatch": false,
+      "colorMatch": false,
+      "janMatch": false,
+      "verified": false,
+      "embeddedImages": 0
+    },
+    {
+      "model": "Chibi PaniCra DR-SS",
+      "color": "霞オリーブ",
+      "jan": "4525807340310",
+      "url": "https://store.castingnet.jp/shop/g/g4525807340310/",
+      "status": 202,
+      "title": "",
+      "modelMatch": false,
+      "colorMatch": false,
+      "janMatch": false,
+      "verified": false,
+      "embeddedImages": 0
+    },
+    {
+      "model": "Chibi PaniCra DR",
+      "color": "霞オリーブ",
+      "jan": "4525807340297",
+      "url": "https://store.castingnet.jp/shop/g/g4525807340297/",
+      "status": 202,
+      "title": "",
+      "modelMatch": false,
+      "colorMatch": false,
+      "janMatch": false,
+      "verified": false,
+      "embeddedImages": 0
+    },
+    {
+      "model": "Chibi PaniCra SR-SS",
+      "color": "VIBESオリーブ",
+      "jan": "4525807340266",
+      "url": "https://store.castingnet.jp/shop/g/g4525807340266/",
+      "status": 202,
+      "title": "",
+      "modelMatch": false,
+      "colorMatch": false,
+      "janMatch": false,
+      "verified": false,
+      "embeddedImages": 0
+    },
+    {
+      "model": "Chibi PaniCra SR-SS",
+      "color": "霞オリーブ",
+      "jan": "4525807340273",
+      "url": "https://store.castingnet.jp/shop/g/g4525807340273/",
+      "status": 202,
+      "title": "",
+      "modelMatch": false,
+      "colorMatch": false,
+      "janMatch": false,
+      "verified": false,
+      "embeddedImages": 0
+    },
+    {
+      "model": "Chibi PaniCra SR",
+      "color": "VIBESオリーブ",
+      "jan": "4525807340242",
+      "url": "https://store.castingnet.jp/shop/g/g4525807340242/",
+      "status": 202,
+      "title": "",
+      "modelMatch": false,
+      "colorMatch": false,
+      "janMatch": false,
+      "verified": false,
+      "embeddedImages": 0
+    },
+    {
+      "model": "Chibi PaniCra SR",
+      "color": "霞オリーブ",
+      "jan": "4525807340259",
+      "url": "https://store.castingnet.jp/shop/g/g4525807340259/",
+      "status": 202,
+      "title": "",
+      "modelMatch": false,
+      "colorMatch": false,
+      "janMatch": false,
+      "verified": false,
+      "embeddedImages": 0
+    }
+  ],
+  "decision": "HTTP 202 challenge; preserve as research only, replace application links with verified Fish Hook model/color variants."
+}

@@ -1,0 +1,630 @@
+{
+  "checkedAt": "2026-12-06T21:15:19.629Z",
+  "official": [
+    {
+      "url": "https://www.jackall.co.jp/timon/products/lure/crank/panicra/",
+      "status": 200,
+      "specifications": [
+        {
+          "model": "PaniCra' SR",
+          "weightG": 3,
+          "lengthMm": 32,
+          "verified": true
+        },
+        {
+          "model": "PaniCra' MR",
+          "weightG": 3.4,
+          "lengthMm": 32,
+          "verified": true
+        },
+        {
+          "model": "PaniCra' DR",
+          "weightG": 3.6,
+          "lengthMm": 32,
+          "verified": true
+        },
+        {
+          "model": "PaniCra' DR-HF",
+          "weightG": 2.9,
+          "lengthMm": 32,
+          "verified": true
+        },
+        {
+          "model": "PaniCra' DR Rattle",
+          "weightG": 3.2,
+          "lengthMm": 32,
+          "verified": true
+        },
+        {
+          "model": "PaniCra' DDR",
+          "weightG": 3.8,
+          "lengthMm": 32,
+          "verified": true
+        }
+      ],
+      "jans": [
+        {
+          "model": "PaniCra' SR",
+          "color": "VIBESオリーブ",
+          "jan": "4525807316162",
+          "verified": true
+        },
+        {
+          "model": "PaniCra' SR",
+          "color": "霞オリーブ",
+          "jan": "4525807316179",
+          "verified": true
+        },
+        {
+          "model": "PaniCra' MR",
+          "color": "VIBESオリーブ",
+          "jan": "4525807316315",
+          "verified": true
+        },
+        {
+          "model": "PaniCra' MR",
+          "color": "霞オリーブ",
+          "jan": "4525807316322",
+          "verified": true
+        },
+        {
+          "model": "PaniCra' DR",
+          "color": "VIBESオリーブ",
+          "jan": "4525807316469",
+          "verified": true
+        },
+        {
+          "model": "PaniCra' DR",
+          "color": "霞オリーブ",
+          "jan": "4525807316476",
+          "verified": true
+        },
+        {
+          "model": "PaniCra' DR-HF",
+          "color": "VIBESオリーブ",
+          "jan": "4525807316612",
+          "verified": true
+        },
+        {
+          "model": "PaniCra' DR-HF",
+          "color": "霞オリーブ",
+          "jan": "4525807316629",
+          "verified": true
+        },
+        {
+          "model": "PaniCra' DR Rattle",
+          "color": "VIBESオリーブ",
+          "jan": "4525807316766",
+          "verified": true
+        },
+        {
+          "model": "PaniCra' DR Rattle",
+          "color": "霞オリーブ",
+          "jan": "4525807316773",
+          "verified": true
+        },
+        {
+          "model": "PaniCra' DDR",
+          "color": "VIBESオリーブ",
+          "jan": "4525807279467",
+          "verified": true
+        },
+        {
+          "model": "PaniCra' DDR",
+          "color": "霞オリーブ",
+          "jan": "4525807285918",
+          "verified": true
+        }
+      ],
+      "appLink": false,
+      "embeddedImages": 0
+    },
+    {
+      "url": "https://www.jackall.co.jp/timon/products/lure/crank/chibi_panicra/",
+      "status": 200,
+      "specifications": [
+        {
+          "model": "Chibi PaniCra SR",
+          "weightG": 1.4,
+          "lengthMm": 25,
+          "verified": true
+        },
+        {
+          "model": "Chibi PaniCra SR-SS",
+          "weightG": 1.5,
+          "lengthMm": 25,
+          "verified": true
+        },
+        {
+          "model": "Chibi PaniCra DR",
+          "weightG": 1.4,
+          "lengthMm": 25,
+          "verified": true
+        },
+        {
+          "model": "Chibi PaniCra DR-SS",
+          "weightG": 1.6,
+          "lengthMm": 25,
+          "verified": true
+        }
+      ],
+      "jans": [
+        {
+          "model": "Chibi PaniCra SR",
+          "color": "VIBESオリーブ",
+          "jan": "4525807340242",
+          "verified": true
+        },
+        {
+          "model": "Chibi PaniCra SR",
+          "color": "霞オリーブ",
+          "jan": "4525807340259",
+          "verified": true
+        },
+        {
+          "model": "Chibi PaniCra SR-SS",
+          "color": "VIBESオリーブ",
+          "jan": "4525807340266",
+          "verified": true
+        },
+        {
+          "model": "Chibi PaniCra SR-SS",
+          "color": "霞オリーブ",
+          "jan": "4525807340273",
+          "verified": true
+        },
+        {
+          "model": "Chibi PaniCra DR",
+          "color": "VIBESオリーブ",
+          "jan": "4525807340280",
+          "verified": true
+        },
+        {
+          "model": "Chibi PaniCra DR",
+          "color": "霞オリーブ",
+          "jan": "4525807340297",
+          "verified": true
+        },
+        {
+          "model": "Chibi PaniCra DR-SS",
+          "color": "VIBESオリーブ",
+          "jan": "4525807340303",
+          "verified": true
+        },
+        {
+          "model": "Chibi PaniCra DR-SS",
+          "color": "霞オリーブ",
+          "jan": "4525807340310",
+          "verified": true
+        }
+      ],
+      "appLink": false,
+      "embeddedImages": 0
+    }
+  ],
+  "products": [
+    {
+      "model": "Chibi PaniCra DR-SS",
+      "color": "VIBESオリーブ",
+      "jan": "4525807340303",
+      "url": "https://www.fish-hook.net/products/timon-focus-chibi-panicra?variant=68490118005040",
+      "status": 200,
+      "title": "ティモン × フォーカス ちびパニクラ VIBESオリーブ・霞オリーブ｜TIMON Chibi PaniCra｜Fish Hook",
+      "modelMatch": true,
+      "colorMatch": true,
+      "janMatch": false,
+      "verified": true,
+      "embeddedImages": 0
+    },
+    {
+      "model": "Chibi PaniCra DR-SS",
+      "color": "霞オリーブ",
+      "jan": "4525807340310",
+      "url": "https://www.fish-hook.net/products/timon-focus-chibi-panicra?variant=68490118037808",
+      "status": 200,
+      "title": "ティモン × フォーカス ちびパニクラ VIBESオリーブ・霞オリーブ｜TIMON Chibi PaniCra｜Fish Hook",
+      "modelMatch": true,
+      "colorMatch": true,
+      "janMatch": false,
+      "verified": true,
+      "embeddedImages": 0
+    },
+    {
+      "model": "Chibi PaniCra DR",
+      "color": "VIBESオリーブ",
+      "jan": "4525807340280",
+      "url": "https://www.fish-hook.net/products/timon-focus-chibi-panicra?variant=68490117939504",
+      "status": 200,
+      "title": "ティモン × フォーカス ちびパニクラ VIBESオリーブ・霞オリーブ｜TIMON Chibi PaniCra｜Fish Hook",
+      "modelMatch": true,
+      "colorMatch": true,
+      "janMatch": false,
+      "verified": true,
+      "embeddedImages": 0
+    },
+    {
+      "model": "Chibi PaniCra DR",
+      "color": "霞オリーブ",
+      "jan": "4525807340297",
+      "url": "https://www.fish-hook.net/products/timon-focus-chibi-panicra?variant=68490117972272",
+      "status": 200,
+      "title": "ティモン × フォーカス ちびパニクラ VIBESオリーブ・霞オリーブ｜TIMON Chibi PaniCra｜Fish Hook",
+      "modelMatch": true,
+      "colorMatch": true,
+      "janMatch": false,
+      "verified": true,
+      "embeddedImages": 0
+    },
+    {
+      "model": "Chibi PaniCra SR-SS",
+      "color": "VIBESオリーブ",
+      "jan": "4525807340266",
+      "url": "https://www.fish-hook.net/products/timon-focus-chibi-panicra?variant=68489953050928",
+      "status": 200,
+      "title": "ティモン × フォーカス ちびパニクラ VIBESオリーブ・霞オリーブ｜TIMON Chibi PaniCra｜Fish Hook",
+      "modelMatch": true,
+      "colorMatch": true,
+      "janMatch": false,
+      "verified": true,
+      "embeddedImages": 0
+    },
+    {
+      "model": "Chibi PaniCra SR-SS",
+      "color": "霞オリーブ",
+      "jan": "4525807340273",
+      "url": "https://www.fish-hook.net/products/timon-focus-chibi-panicra?variant=68490117906736",
+      "status": 200,
+      "title": "ティモン × フォーカス ちびパニクラ VIBESオリーブ・霞オリーブ｜TIMON Chibi PaniCra｜Fish Hook",
+      "modelMatch": true,
+      "colorMatch": true,
+      "janMatch": false,
+      "verified": true,
+      "embeddedImages": 0
+    },
+    {
+      "model": "Chibi PaniCra SR",
+      "color": "VIBESオリーブ",
+      "jan": "4525807340242",
+      "url": "https://www.fish-hook.net/products/timon-focus-chibi-panicra?variant=68489952133424",
+      "status": 200,
+      "title": "ティモン × フォーカス ちびパニクラ VIBESオリーブ・霞オリーブ｜TIMON Chibi PaniCra｜Fish Hook",
+      "modelMatch": true,
+      "colorMatch": true,
+      "janMatch": false,
+      "verified": true,
+      "embeddedImages": 0
+    },
+    {
+      "model": "Chibi PaniCra SR",
+      "color": "霞オリーブ",
+      "jan": "4525807340259",
+      "url": "https://www.fish-hook.net/products/timon-focus-chibi-panicra?variant=68490117873968",
+      "status": 200,
+      "title": "ティモン × フォーカス ちびパニクラ VIBESオリーブ・霞オリーブ｜TIMON Chibi PaniCra｜Fish Hook",
+      "modelMatch": true,
+      "colorMatch": true,
+      "janMatch": false,
+      "verified": true,
+      "embeddedImages": 0
+    },
+    {
+      "model": "PaniCra' DDR",
+      "color": "VIBESオリーブ",
+      "jan": "4525807279467",
+      "url": "https://www.fishing-shop-jh.com/?pid=188052791",
+      "status": 200,
+      "title": "TIMON PaniCra' DDR#VIBESオリーブ【FOCUS】 - 城峰釣具店 秩父の釣り具さん 通販サイト",
+      "modelMatch": true,
+      "colorMatch": true,
+      "janMatch": true,
+      "verified": true,
+      "embeddedImages": 0
+    },
+    {
+      "model": "PaniCra' DDR",
+      "color": "霞オリーブ",
+      "jan": "4525807285918",
+      "url": "https://www.fishing-shop-jh.com/?pid=188052795",
+      "status": 200,
+      "title": "TIMON PaniCra' DDR#霞オリーブ - 城峰釣具店 秩父の釣り具さん 通販サイト",
+      "modelMatch": true,
+      "colorMatch": true,
+      "janMatch": true,
+      "verified": true,
+      "embeddedImages": 0
+    },
+    {
+      "model": "PaniCra' DR Rattle",
+      "color": "VIBESオリーブ",
+      "jan": "4525807316766",
+      "url": "https://www.fishing-shop-jh.com/?pid=188052977",
+      "status": 200,
+      "title": "TIMON PaniCra' DRラトル#VIBESオリーブ【FOCUS】 - 城峰釣具店 秩父の釣り具さん 通販サイト",
+      "modelMatch": true,
+      "colorMatch": true,
+      "janMatch": true,
+      "verified": true,
+      "embeddedImages": 0
+    },
+    {
+      "model": "PaniCra' DR Rattle",
+      "color": "霞オリーブ",
+      "jan": "4525807316773",
+      "url": "https://www.fishing-shop-jh.com/?pid=188052981",
+      "status": 200,
+      "title": "TIMON PaniCra' DRラトル#霞オリーブ【FOCUS】 - 城峰釣具店 秩父の釣り具さん 通販サイト",
+      "modelMatch": true,
+      "colorMatch": true,
+      "janMatch": true,
+      "verified": true,
+      "embeddedImages": 0
+    },
+    {
+      "model": "PaniCra' DR-HF",
+      "color": "VIBESオリーブ",
+      "jan": "4525807316612",
+      "url": "https://www.fishing-shop-jh.com/?pid=188052428",
+      "status": 200,
+      "title": "TIMON PaniCra' DR-HF#VIBESオリーブ - 城峰釣具店 秩父の釣り具さん 通販サイト",
+      "modelMatch": true,
+      "colorMatch": true,
+      "janMatch": true,
+      "verified": true,
+      "embeddedImages": 0
+    },
+    {
+      "model": "PaniCra' DR-HF",
+      "color": "霞オリーブ",
+      "jan": "4525807316629",
+      "url": "https://www.fishing-shop-jh.com/?pid=188052435",
+      "status": 200,
+      "title": "TIMON PaniCra' DR-HF#霞オリーブ【FOCUS】 - 城峰釣具店 秩父の釣り具さん 通販サイト",
+      "modelMatch": true,
+      "colorMatch": true,
+      "janMatch": true,
+      "verified": true,
+      "embeddedImages": 0
+    },
+    {
+      "model": "PaniCra' DR",
+      "color": "VIBESオリーブ",
+      "jan": "4525807316469",
+      "url": "https://www.fishing-shop-jh.com/?pid=188052213",
+      "status": 200,
+      "title": "TIMON PaniCra' DR #VIBESオリーブ - 城峰釣具店 秩父の釣り具さん 通販サイト",
+      "modelMatch": true,
+      "colorMatch": true,
+      "janMatch": true,
+      "verified": true,
+      "embeddedImages": 0
+    },
+    {
+      "model": "PaniCra' DR",
+      "color": "霞オリーブ",
+      "jan": "4525807316476",
+      "url": "https://www.fishing-shop-jh.com/?pid=188052214",
+      "status": 200,
+      "title": "TIMON PaniCra' DR #霞オリーブ - 城峰釣具店 秩父の釣り具さん 通販サイト",
+      "modelMatch": true,
+      "colorMatch": true,
+      "janMatch": true,
+      "verified": true,
+      "embeddedImages": 0
+    },
+    {
+      "model": "PaniCra' MR",
+      "color": "VIBESオリーブ",
+      "jan": "4525807316315",
+      "url": "https://www.fishing-shop-jh.com/?pid=188051782",
+      "status": 200,
+      "title": "TIMON PaniCra' MR #VIBESオリーブ - 城峰釣具店 秩父の釣り具さん 通販サイト",
+      "modelMatch": true,
+      "colorMatch": true,
+      "janMatch": true,
+      "verified": true,
+      "embeddedImages": 0
+    },
+    {
+      "model": "PaniCra' MR",
+      "color": "霞オリーブ",
+      "jan": "4525807316322",
+      "url": "https://www.fishing-shop-jh.com/?pid=188051819",
+      "status": 200,
+      "title": "TIMON PaniCra' MR #霞オリーブ - 城峰釣具店 秩父の釣り具さん 通販サイト",
+      "modelMatch": true,
+      "colorMatch": true,
+      "janMatch": true,
+      "verified": true,
+      "embeddedImages": 0
+    },
+    {
+      "model": "PaniCra' SR",
+      "color": "VIBESオリーブ",
+      "jan": "4525807316162",
+      "url": "https://www.fishing-shop-jh.com/?pid=188051493",
+      "status": 200,
+      "title": "TIMON PaniCra' SR #VIBESオリーブ - 城峰釣具店 秩父の釣り具さん 通販サイト",
+      "modelMatch": true,
+      "colorMatch": true,
+      "janMatch": false,
+      "verified": true,
+      "embeddedImages": 0,
+      "janNote": "Retailer SR VIBES product number is 452580726162 (12 digits), not a valid JAN. Use official SR-specific JAN; link matched by model, color and specifications."
+    },
+    {
+      "model": "PaniCra' SR",
+      "color": "霞オリーブ",
+      "jan": "4525807316179",
+      "url": "https://www.fish-hook.net/products/timon-panicra-dash-series?variant=50169910100272",
+      "status": 200,
+      "title": "ティモン パニクラ´ (パニクラダッシュ) SR・MR・DR・DDR | エリアトラウト | Fish Hook",
+      "modelMatch": true,
+      "colorMatch": true,
+      "janMatch": false,
+      "verified": true,
+      "embeddedImages": 0
+    }
+  ],
+  "policies": [
+    {
+      "url": "https://fishing-shop-jh.com/?mode=privacy",
+      "status": 200,
+      "imagePermission": "unconfirmed",
+      "product": "ordinary external text link only"
+    },
+    {
+      "url": "https://www.fish-hook.net/policies/terms-of-service",
+      "status": 200,
+      "imagePermission": "unconfirmed",
+      "product": "ordinary external text link only"
+    },
+    {
+      "url": "https://store.castingnet.jp/shop/customer/agree.aspx",
+      "status": 200,
+      "imagePermission": "unconfirmed",
+      "product": "ordinary external text link only"
+    }
+  ],
+  "discovery": [
+    {
+      "model": "PaniCra' SR",
+      "name": "VIBESオリーブ",
+      "variant": "50169910067504",
+      "retailerNumber": "#14",
+      "manufacturerCode": null
+    },
+    {
+      "model": "PaniCra' SR",
+      "name": "霞オリーブ",
+      "variant": "50169910100272",
+      "retailerNumber": "#15",
+      "manufacturerCode": null
+    },
+    {
+      "model": "PaniCra' MR",
+      "name": "VIBESオリーブ",
+      "variant": "50169910559024",
+      "retailerNumber": "#14",
+      "manufacturerCode": null
+    },
+    {
+      "model": "PaniCra' MR",
+      "name": "霞オリーブ",
+      "variant": "50169910591792",
+      "retailerNumber": "#15",
+      "manufacturerCode": null
+    },
+    {
+      "model": "PaniCra' DR",
+      "name": "VIBESオリーブ",
+      "variant": "50169911050544",
+      "retailerNumber": "#14",
+      "manufacturerCode": null
+    },
+    {
+      "model": "PaniCra' DR",
+      "name": "霞オリーブ",
+      "variant": "50169911083312",
+      "retailerNumber": "#15",
+      "manufacturerCode": null
+    },
+    {
+      "model": "PaniCra' DR-HF",
+      "name": "VIBESオリーブ",
+      "variant": "50249272000816",
+      "retailerNumber": "#14",
+      "manufacturerCode": null
+    },
+    {
+      "model": "PaniCra' DR-HF",
+      "name": "霞オリーブ",
+      "variant": "50249272033584",
+      "retailerNumber": "#15",
+      "manufacturerCode": null
+    },
+    {
+      "model": "PaniCra' DR Rattle",
+      "name": "VIBESオリーブ",
+      "variant": "50354333221168",
+      "retailerNumber": "#14",
+      "manufacturerCode": null
+    },
+    {
+      "model": "PaniCra' DR Rattle",
+      "name": "霞オリーブ",
+      "variant": "50354333253936",
+      "retailerNumber": "#15",
+      "manufacturerCode": null
+    },
+    {
+      "model": "PaniCra' DDR",
+      "name": "VIBESオリーブ",
+      "variant": "50354333778224",
+      "retailerNumber": "#14",
+      "manufacturerCode": null
+    },
+    {
+      "model": "PaniCra' DDR",
+      "name": "霞オリーブ",
+      "variant": "50354333810992",
+      "retailerNumber": "#15",
+      "manufacturerCode": null
+    },
+    {
+      "model": "Chibi PaniCra SR",
+      "name": "VIBESオリーブ",
+      "variant": "68489952133424",
+      "retailerNumber": "#1",
+      "manufacturerCode": null
+    },
+    {
+      "model": "Chibi PaniCra SR",
+      "name": "霞オリーブ",
+      "variant": "68490117873968",
+      "retailerNumber": "#2",
+      "manufacturerCode": null
+    },
+    {
+      "model": "Chibi PaniCra SR-SS",
+      "name": "VIBESオリーブ",
+      "variant": "68489953050928",
+      "retailerNumber": "#1",
+      "manufacturerCode": null
+    },
+    {
+      "model": "Chibi PaniCra SR-SS",
+      "name": "霞オリーブ",
+      "variant": "68490117906736",
+      "retailerNumber": "#2",
+      "manufacturerCode": null
+    },
+    {
+      "model": "Chibi PaniCra DR",
+      "name": "VIBESオリーブ",
+      "variant": "68490117939504",
+      "retailerNumber": "#1",
+      "manufacturerCode": null
+    },
+    {
+      "model": "Chibi PaniCra DR",
+      "name": "霞オリーブ",
+      "variant": "68490117972272",
+      "retailerNumber": "#2",
+      "manufacturerCode": null
+    },
+    {
+      "model": "Chibi PaniCra DR-SS",
+      "name": "VIBESオリーブ",
+      "variant": "68490118005040",
+      "retailerNumber": "#1",
+      "manufacturerCode": null
+    },
+    {
+      "model": "Chibi PaniCra DR-SS",
+      "name": "霞オリーブ",
+      "variant": "68490118037808",
+      "retailerNumber": "#2",
+      "manufacturerCode": null
+    }
+  ]
+}
