@@ -1,0 +1,31 @@
+{
+  "fixture": "local V12 backup (no personal records copied)",
+  "standardBefore": {
+    "series": 35,
+    "models": 99,
+    "colors": 1758
+  },
+  "standardAfter": {
+    "series": 37,
+    "models": 109,
+    "colors": 1778
+  },
+  "before": {
+    "lureManufacturers": 81,
+    "lureSeries": 160,
+    "lureModels": 389,
+    "lureVariants": 3732,
+    "lureVisualProfiles": 1458
+  },
+  "after": {
+    "lureManufacturers": 81,
+    "lureSeries": 161,
+    "lureModels": 395,
+    "lureVariants": 3744,
+    "lureVisualProfiles": 1458
+  },
+  "preserved": true,
+  "repeatedAdditions": 0,
+  "version": 12,
+  "sourceSha256": "40b3001f8cdb5900be69e3fa73ab11fb2dcce4ef512c8e8ab3eea4c77389eae6"
+}

@@ -1,0 +1,109 @@
+{
+  "checkedAt": "2026-12-06T21:14:46.676338+00:00",
+  "checkedDateJapan": "2026-12-07",
+  "sources": [
+    {
+      "url": "https://www.fishing-shop-jh.shop-pro.jp/?gid=3116054&mode=grp&sort=p",
+      "error": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'www.fishing-shop-jh.shop-pro.jp'. (_ssl.c:1144)>",
+      "focusColorLinks": []
+    },
+    {
+      "url": "https://www.fishing-shop-jh.shop-pro.jp/?gid=1287663&mode=grp&sort=n",
+      "error": "<urlopen error [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Hostname mismatch, certificate is not valid for 'www.fishing-shop-jh.shop-pro.jp'. (_ssl.c:1144)>",
+      "focusColorLinks": []
+    },
+    {
+      "url": "https://www.fishing-shop-jh.com/?gid=3116054&mode=grp&sort=p",
+      "finalUrl": "https://www.fishing-shop-jh.com/?gid=3116054&mode=grp&sort=p",
+      "status": 200,
+      "title": "PaniCra&#039; DRラトル - 城峰釣具店 秩父の釣り具さん 通販サイト",
+      "focusColorLinks": [
+        [
+          "?pid=188052977",
+          "TIMON PaniCra' DRラトル#VIBESオリーブ【FOCUS】"
+        ],
+        [
+          "?pid=188052981",
+          "TIMON PaniCra' DRラトル#霞オリーブ【FOCUS】"
+        ]
+      ]
+    },
+    {
+      "url": "https://www.fishing-shop-jh.com/?gid=1287663&mode=grp&sort=n",
+      "finalUrl": "https://www.fishing-shop-jh.com/?gid=1287663&mode=grp&sort=n",
+      "status": 200,
+      "title": "ちび パニクラ - 城峰釣具店 秩父の釣り具さん 通販サイト",
+      "focusColorLinks": []
+    },
+    {
+      "url": "https://www.jackall.co.jp/timon/products/lure/crank/panicra-dr-rattle/",
+      "finalUrl": "https://www.jackall.co.jp/timon/products/lure/crank/panicra-dr-rattle/",
+      "status": 200,
+      "title": "PaniCraDR Rattle/パニクラDRラトル - TIMON 鱒・トラウト釣り｜JACKALL｜ジャッカル｜ルアー",
+      "focusColorLinks": []
+    },
+    {
+      "url": "https://www.jackall.co.jp/timon/products/lure/crank/kibipani/",
+      "finalUrl": "https://www.jackall.co.jp/timon/products/lure/crank/kibipani/",
+      "status": 200,
+      "title": "KIBIpani MR/キビパニMR - TIMON 鱒・トラウト釣り｜JACKALL｜ジャッカル｜ルアー",
+      "focusColorLinks": []
+    },
+    {
+      "url": "https://www.jackall.co.jp/timon/products/lure/crank/micro-panicra/",
+      "finalUrl": "https://www.jackall.co.jp/timon/products/lure/crank/micro-panicra/",
+      "status": 200,
+      "title": "MICRO PANICRA/マイクロパニクラ - TIMON 鱒・トラウト釣り｜JACKALL｜ジャッカル｜ルアー",
+      "focusColorLinks": []
+    },
+    {
+      "url": "https://www.jackall.co.jp/timon/products/lure/crank/flapani/",
+      "finalUrl": "https://www.jackall.co.jp/timon/products/lure/crank/flapani/",
+      "status": 200,
+      "title": "FlaPani / フラパニ - TIMON 鱒・トラウト釣り｜JACKALL｜ジャッカル｜ルアー",
+      "focusColorLinks": []
+    },
+    {
+      "url": "https://www.kitiya.jp/?pid=182978155",
+      "finalUrl": "https://www.kitiya.jp/?pid=182978155",
+      "status": 200,
+      "title": "ロデオクラフト×ティモン パニクラ【ロデオクラフトVer.】",
+      "details": [
+        "ロデオクラフト×ティモン パニクラ【ロデオクラフトVer.】",
+        "(function () { var viewport = document.createElement('meta'); viewport.setAttribute('name', 'viewport'); viewport.setAttribute('content', 'width=device-width, initial-scale=1.0'); document.getElementsByTagName('head')[0].appendChild(viewport); }());",
+        "window.gtranslateSettings = {\"default_language\":\"ja\",\"detect_browser_language\":true,\"languages\":[\"ja\",\"en\",\"ko\",\"de\",\"it\",\"ru\",\"zh-CN\",\"fr\",\"zh-TW\",\"es\",\"vi\",\"uk\",\"nl\"],\"globe_color\":\"#66aaff\",\"wrapper_selector\":\".gtranslate_wrapper\",\"flag_size\":48,\"globe_size\":40}",
+        "ロデオクラフト×ティモン パニクラ【ロデオクラフトVer.】",
+        "ディープパラドックス グラビティ Gravity 1.35g",
+        "ロデオクラフト×ティモン ちびパニクラ【ロデオクラフトVer.】",
+        "FPBルアーズ ベリーズ 【初心者応援カラー】",
+        "ディープパラドックス グラビティ Gravity 1.35g",
+        "ロデオクラフト×ティモン ちびパニクラ【ロデオクラフトVer.】",
+        "FPBルアーズ ベリーズ 【初心者応援カラー】",
+        "ロデオクラフト×ティモン パニクラ【ロデオクラフトVer.】",
+        "ウエイト 3.3g",
+        "ウエイト 3.0g"
+      ],
+      "focusColorLinks": []
+    },
+    {
+      "url": "https://www.point-official.shop/shop/g/g4525807316162/",
+      "finalUrl": "https://www.point-official.shop/shop/g/g4525807316162/",
+      "status": 200,
+      "title": "ジャッカル ティモン パニクラ&#180; SR VIBESオリーブ【ゆうパケット】 - 釣具のポイント 【公式】オンラインストア",
+      "focusColorLinks": [
+        [
+          "https://www.point-official.shop/shop/g/g4525807316162/",
+          "ジャッカル ティモン パニクラ´ SR VIBESオリーブ【ゆうパケット】"
+        ]
+      ]
+    },
+    {
+      "url": "https://www.johshuya.co.jp/shop/detail.php?no=647098&s=216",
+      "finalUrl": "https://www.johshuya.co.jp/shop/detail.php?no=647098&s=216",
+      "status": 200,
+      "title": "新つくば店のショップニュース｜つり具の上州屋 - あなたのフィッシング＆アウトドアライフをサポート",
+      "focusColorLinks": []
+    }
+  ],
+  "decision": "Only independently confirmed model/color pairs enter RC56. No matches in a sampled page do not prove absence. FORODOX and Daigo colors are excluded."
+}

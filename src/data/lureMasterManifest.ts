@@ -12,8 +12,9 @@ import { rc45RodioCatalog } from './rc45RodioCatalog'
 import { rc53LesleyCatalog } from './rc53LesleyCatalog'
 import { rc54KurunCatalog } from './rc54KurunCatalog'
 import { rc55NoawCatalog } from './rc55NoawCatalog'
+import { rc56PanicraFocusCatalog, rc56PanicraFocusPending } from './rc56PanicraFocusCatalog'
 
-export type CatalogRevision = 'RC19' | 'RC20' | 'RC21' | 'RC22' | 'RC28' | 'RC30' | 'RC31' | 'RC33' | 'RC37' | 'RC38' | 'RC45' | 'RC53' | 'RC54' | 'RC55'
+export type CatalogRevision = 'RC19' | 'RC20' | 'RC21' | 'RC22' | 'RC28' | 'RC30' | 'RC31' | 'RC33' | 'RC37' | 'RC38' | 'RC45' | 'RC53' | 'RC54' | 'RC55' | 'RC56'
 export type MatchingRule = 'legacy' | 'barbie' | 'classified' | 'palms' | 'rc33' | 'moca' | 'rodio'
 interface InputColor {
   name: string; code: string; label?: string; aliases?: readonly string[]; sourceUrl?: string
@@ -72,7 +73,7 @@ const barbieProducts = [
 
 function adapt(t: InputTarget, revision: CatalogRevision): MasterTarget {
   const rule: MatchingRule = revision === 'RC22' ? 'barbie' : revision === 'RC28' || revision === 'RC30' ? 'classified'
-    : ['RC45', 'RC53', 'RC55'].includes(revision) ? 'rodio' : revision === 'RC31' ? 'palms' : revision === 'RC33' || revision === 'RC54' ? 'rc33' : ['RC37', 'RC38'].includes(revision) ? 'moca' : 'legacy'
+    : ['RC45', 'RC53', 'RC55', 'RC56'].includes(revision) ? 'rodio' : revision === 'RC31' ? 'palms' : revision === 'RC33' || revision === 'RC54' ? 'rc33' : ['RC37', 'RC38'].includes(revision) ? 'moca' : 'legacy'
   return {
     key: targetKey(t), manufacturer: t.manufacturer, series: t.series, model: t.model, weight: t.weight,
     length: t.length, manufacturerAliases: [...t.manufacturerAliases], seriesAliases: [...t.seriesAliases], modelAliases: [...t.modelAliases],
@@ -82,7 +83,7 @@ function adapt(t: InputTarget, revision: CatalogRevision): MasterTarget {
     sourceUrl: t.sourceUrl ?? t.colors[0]?.sourceUrl ?? '', rule, revisions: [revision],
     allowNewManufacturer: ['RC19', 'RC31', 'RC33', 'RC37', 'RC38', 'RC45'].includes(revision),
     allowNewModel: t.allowNewModel ?? true,
-    requireWeight: ['RC45', 'RC55', 'RC21', 'RC22'].includes(revision) || (rule === 'classified' && !t.reuseWithoutWeight),
+    requireWeight: ['RC45', 'RC55', 'RC56', 'RC21', 'RC22'].includes(revision) || (rule === 'classified' && !t.reuseWithoutWeight),
     productVerified: (t.productVerified ?? true) && (revision !== 'RC22' || barbieProducts.some(([name, type, weight]) =>
       name === t.model && type === t.actionType && weight === t.weight)), holdReason: t.holdReason ?? '',
     colors: t.colors.map(c => {
@@ -146,7 +147,7 @@ export function validateLureMasterManifest(manifest: MasterManifest): void {
   }
 }
 
-export function buildManifest(includeRC38 = true, includeRC45 = includeRC38, includeRC53 = includeRC45, includeRC54 = includeRC53, includeRC55 = includeRC54): MasterManifest {
+export function buildManifest(includeRC38 = true, includeRC45 = includeRC38, includeRC53 = includeRC45, includeRC54 = includeRC53, includeRC55 = includeRC54, includeRC56 = includeRC55): MasterManifest {
   const hunt = rc20Catalog[0]!
   const rc19: InputTarget = { ...hunt, colors: [
     { code: 'T-15', name: 'シルバー', label: 'T-15 シルバー（SILVER）', aliases: ['シルバー', 'silver'] },
@@ -161,20 +162,22 @@ export function buildManifest(includeRC38 = true, includeRC45 = includeRC38, inc
   if (includeRC53) packs.push(['RC53', rc53LesleyCatalog])
   if (includeRC54) packs.push(['RC54', rc54KurunCatalog])
   if (includeRC55) packs.push(['RC55', rc55NoawCatalog])
+  if (includeRC56) packs.push(['RC56', rc56PanicraFocusCatalog])
   const targets = new Map<string, MasterTarget>()
   for (const [revision, pack] of packs) for (const input of pack) {
     const target = adapt(input, revision), existing = targets.get(target.key)
     if (existing) merge(existing, target)
     else targets.set(target.key, target)
   }
-  const manifest: MasterManifest = { masterVersion: includeRC55 ? 'RC55-noaw-2026-12-05' : includeRC54 ? 'RC54-kurun-type2-2026-12-05' : includeRC53 ? 'RC53-lesley-2026-12-05' : includeRC45 ? 'RC45-driftspin-bf-2026-11-23' : includeRC38 ? 'RC38-moca-rattle-2026-11-04' : 'RC37-moca-2026-11-03', matchingVersion: includeRC45 ? 4 : includeRC38 ? 3 : 2, targets: [...targets.values()],
+  const manifest: MasterManifest = { masterVersion: includeRC56 ? 'RC56-panicra-focus-2026-12-07' : includeRC55 ? 'RC55-noaw-2026-12-05' : includeRC54 ? 'RC54-kurun-type2-2026-12-05' : includeRC53 ? 'RC53-lesley-2026-12-05' : includeRC45 ? 'RC45-driftspin-bf-2026-11-23' : includeRC38 ? 'RC38-moca-rattle-2026-11-04' : 'RC37-moca-2026-11-03', matchingVersion: includeRC45 ? 4 : includeRC38 ? 3 : 2, targets: [...targets.values()],
     pending: [...rc28Pending.map(detail => ({ revision: 'RC28' as const, detail: structuredClone(detail) })),
       ...rc30Pending.map(detail => ({ revision: 'RC30' as const, detail: structuredClone(detail) })),
       ...rc37Pending.map(detail => ({ revision: 'RC37' as const, detail: includeRC38 && detail.name === 'MOCA DR Rattle 2HOOK'
         ? { ...detail, reason: '既存ID・名称・カラーを型式不明のまま保持。RC38で型式確定済みDR-F/DR-SSラトルを別モデルとして追加。既存個体の型式同定は引き続き保留。' }
         : includeRC38 && detail.name.startsWith('2026-11-03 多摩湖MVP')
           ? { ...detail, name: '2026-11-03 多摩湖MVP 再指定待ち', reason: 'RC38の本人申告でDR-Fラトル／さちおの茶と確定。釣果の個別確認・編集後、通常サマリー画面でMVPを再指定する。自動変更しない。' }
-        : structuredClone(detail) }))] }
+        : structuredClone(detail) })),
+      ...(includeRC56 ? rc56PanicraFocusPending.map(detail => ({ revision: 'RC56' as const, detail: structuredClone(detail) })) : [])] }
   validateLureMasterManifest(manifest)
   return manifest
 }

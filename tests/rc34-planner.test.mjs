@@ -28,7 +28,7 @@ async function compile(file) {
 const planner = await import(await compile('src/utils/lureMasterPlanner.ts'))
 const { previewLureMaster } = await import(await compile('src/utils/lureMasterPreview.ts'))
 const { lureMasterManifest: manifest, validateLureMasterManifest } = await import(await compile('src/data/lureMasterManifest.ts'))
-const rodioTargets = manifest.targets.filter(t => t.revisions.includes('RC45') || t.revisions.includes('RC53') || t.revisions.includes('RC54') || t.revisions.includes('RC55'))
+const rodioTargets = manifest.targets.filter(t => ['RC45', 'RC53', 'RC54', 'RC55', 'RC56'].some(rc => t.revisions.includes(rc)))
 const rodioColors = rodioTargets.reduce((n,t)=>n+t.colors.length,0)
 const schema = await import(await compile('src/db/database.ts'))
 const { db } = schema
@@ -88,7 +88,7 @@ after(async () => {
 test('cumulative manifest explicitly merges RC19/20, RC20/21 and RC31/33; all source colors survive', () => {
   assert.equal(manifest.targets.length, 83 + rodioTargets.length)
   assert.equal(manifest.targets.reduce((n, t) => n + t.colors.length, 0), 1299 + rodioColors)
-  assert.equal(manifest.pending.length, 31)
+  assert.equal(manifest.pending.length, 43)
   const sources = manifest.targets.flatMap(t => t.colors.flatMap(c => c.sources))
   for (const [rc, count] of Object.entries({ RC19: 2, RC20: 332, RC21: 282, RC22: 100, RC28: 369, RC30: 140, RC31: 83, RC33: 61, RC37: 203, RC38: 26 })) {
     assert.equal(sources.filter(s => s.revision === rc).length, count, rc)

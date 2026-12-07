@@ -47,9 +47,9 @@ const schema = await import(await compile('src/db/database.ts'))
 const engine = await import(await compile('src/utils/lureMasterApply.ts'))
 const historyApi = await import(await compile('src/utils/lureMasterHistory.ts'))
 const { lureMasterManifest: manifest } = await import(await compile('src/data/lureMasterManifest.ts'))
-const rodioTargets = manifest.targets.filter(t=>t.revisions.includes('RC45') || t.revisions.includes('RC53') || t.revisions.includes('RC54') || t.revisions.includes('RC55'))
+const rodioTargets = manifest.targets.filter(t => ['RC45', 'RC53', 'RC54', 'RC55', 'RC56'].some(rc => t.revisions.includes(rc)))
 const rodioColors = rodioTargets.reduce((n,t)=>n+t.colors.length,0)
-const rodioSeries = new Set(rodioTargets.filter(t=>t.manufacturer === 'RODIO CRAFT').map(t=>t.series)).size
+const rodioSeries = new Set(rodioTargets.filter(t => t.manufacturer === 'RODIO CRAFT' || t.manufacturer === 'TIMON').map(t => `${t.manufacturer}/${t.series}`)).size
 const legacy33 = await import(await compile('src/utils/rc33Catalog.ts'))
 const backup = await import(await compile('src/utils/backup.ts'))
 const { createVisualSnapshot } = await import(await compile('src/utils/visualColorStorage.ts'))

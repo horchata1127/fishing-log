@@ -1,0 +1,30 @@
+{
+  "fixture": "synthetic",
+  "standardBefore": {
+    "series": 35,
+    "models": 99,
+    "colors": 1758
+  },
+  "standardAfter": {
+    "series": 37,
+    "models": 109,
+    "colors": 1778
+  },
+  "before": {
+    "lureManufacturers": 3,
+    "lureSeries": 9,
+    "lureModels": 21,
+    "lureVariants": 740,
+    "lureVisualProfiles": 15
+  },
+  "after": {
+    "lureManufacturers": 3,
+    "lureSeries": 10,
+    "lureModels": 27,
+    "lureVariants": 752,
+    "lureVisualProfiles": 15
+  },
+  "preserved": true,
+  "repeatedAdditions": 0,
+  "version": 9
+}
