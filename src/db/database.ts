@@ -8,6 +8,83 @@ export type FishingStyle =
   | 'BASS'
   | 'OTHER'
 
+// Summary records never acquire invented event timestamps or fish-level records.
+export interface HistoricalTrip {
+  externalId: string
+  fishingDate: string
+  fishingStyle: FishingStyle
+  fishingAreaName: string
+  facilityIdCandidate?: string | null
+  facilityId?: string
+  catchCount: number
+  recordGranularity: 'summary'
+  source: string
+  startedAt?: null
+  endedAt?: null
+  lostCount?: null
+  importBatchId?: string
+}
+export type ReviewJson = null | boolean | number | string | ReviewJson[] | { [key: string]: ReviewJson }
+export interface ArchivedReview {
+  reviewId: string
+  title: string
+  analyst: string
+  kind: 'original' | 'independent' | 'comparison' | 'owner'
+  asOf: string
+  periodStart: string
+  periodEnd: string
+  dataScope: string
+  definitions: string[]
+  limitations: string[]
+  sources: string[]
+  relatedReviewIds: string[]
+  snapshot: ReviewJson
+  annotations: { at: string; text: string }[]
+  revisions: { at: string; snapshot: ReviewJson }[]
+  importBatchId?: string
+}
+export interface HistoryImportBatch { id: string; importedAt: string; externalIds: string[]; reviewIds: string[] }
+export const historyTableNames = ['historicalTrips', 'archivedReviews', 'historyImportBatches'] as const
+export function historyDate(value: unknown): value is string {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && Number.isFinite(Date.parse(value)) && new Date(value).toISOString().slice(0,10) === value
+}
+export function reviewText(value: unknown): value is string { return typeof value === 'string' && !!value.trim() && value.length <= 20000 }
+export function validateHistoricalTrip(value: unknown): asserts value is HistoricalTrip {
+  const t = value as HistoricalTrip | undefined
+  if (!t || !reviewText(t.externalId) || !historyDate(t.fishingDate) || !['AREA_TROUT','CHUBBING','NATIVE_TROUT','BASS','OTHER'].includes(t.fishingStyle) ||
+    !reviewText(t.fishingAreaName) || !Number.isSafeInteger(t.catchCount) || t.catchCount < 0 || t.recordGranularity !== 'summary' || !reviewText(t.source) ||
+    t.startedAt != null || t.endedAt != null || t.lostCount != null ||
+    t.facilityIdCandidate != null && !reviewText(t.facilityIdCandidate) || t.facilityId !== undefined && !reviewText(t.facilityId) ||
+    t.importBatchId !== undefined && !reviewText(t.importBatchId)) throw new Error('旧釣行の日付・外部ID・釣り種・捕獲数・集計形式が不正です。')
+  const allowed = ['externalId','fishingDate','fishingStyle','fishingAreaName','facilityIdCandidate','facilityId','catchCount','recordGranularity','source','startedAt','endedAt','lostCount','importBatchId']
+  if (Object.keys(t).some(k => !allowed.includes(k))) throw new Error('旧釣行に未対応フィールドがあります。欠損データは補完できません。')
+}
+export function validateReviewJson(value: unknown, depth = 0): asserts value is ReviewJson {
+  if (depth > 30) throw new Error('レビューの階層が深すぎます。')
+  if (value === null || typeof value === 'boolean' || typeof value === 'string' && value.length <= 1000000 || typeof value === 'number' && Number.isFinite(value)) return
+  if (Array.isArray(value)) { if (value.length > 10000) throw new Error('レビューが大きすぎます。'); value.forEach(v => validateReviewJson(v,depth+1)); return }
+  if (value && typeof value === 'object' && [Object.prototype,null].includes(Object.getPrototypeOf(value))) {
+    for (const [k,v] of Object.entries(value)) { if (['__proto__','constructor','prototype'].includes(k)) throw new Error('レビューのキーが不正です。'); validateReviewJson(v,depth+1) }
+    return
+  }
+  throw new Error('レビューには有限のJSON値が必要です。')
+}
+export function validateArchivedReview(value: unknown): asserts value is ArchivedReview {
+  const r = value as ArchivedReview | undefined
+  if (!r || !['reviewId','title','analyst','dataScope'].every(k=>reviewText(r[k as keyof ArchivedReview])) ||
+    !['original','independent','comparison','owner'].includes(r.kind) || !historyDate(r.asOf) || !historyDate(r.periodStart) || !historyDate(r.periodEnd) || r.periodEnd < r.periodStart ||
+    !['definitions','limitations','sources','relatedReviewIds'].every(k=>Array.isArray(r[k as keyof ArchivedReview]) && (r[k as keyof ArchivedReview] as unknown[]).every(reviewText)) ||
+    !Array.isArray(r.annotations) || !Array.isArray(r.revisions) || r.importBatchId !== undefined && !reviewText(r.importBatchId)) throw new Error('レビューのID・分析者・期間・出典が不正です。')
+  validateReviewJson(r.snapshot)
+  for (const a of r.annotations) if (!a || !reviewText(a.text) || !reviewText(a.at) || !Number.isFinite(Date.parse(a.at))) throw new Error('レビュー追記が不正です。')
+  for (const a of r.revisions) { if (!a || !reviewText(a.at) || !Number.isFinite(Date.parse(a.at))) throw new Error('レビュー履歴が不正です。'); validateReviewJson(a.snapshot) }
+}
+export function validateHistoryBatch(value: unknown): asserts value is HistoryImportBatch {
+  const b = value as HistoryImportBatch | undefined
+  if (!b || !reviewText(b.id) || !reviewText(b.importedAt) || !Number.isFinite(Date.parse(b.importedAt)) ||
+    ![b.externalIds,b.reviewIds].every(a=>Array.isArray(a) && a.every(reviewText) && new Set(a).size === a.length)) throw new Error('移行履歴が不正です。')
+}
+
 export interface FishingTrip {
   id?: number
   fishingAreaName: string
@@ -790,7 +867,7 @@ export function validateLureMasterHistoryRecord(value: unknown): asserts value i
   if (row.kind === 'restore') {
     historyFields(row, [...base, 'sourceBackupVersion', 'sourceExportedAt', 'previousContextId'])
     if (row.status !== 'succeeded' || row.completedAt === undefined || !Number.isInteger(row.sourceBackupVersion) ||
-      (row.sourceBackupVersion as number) < 1 || (row.sourceBackupVersion as number) > 12 ||
+      (row.sourceBackupVersion as number) < 1 || (row.sourceBackupVersion as number) > 13 ||
       row.previousContextId !== undefined && !historyUuid(row.previousContextId)) throw new Error('更新履歴: 復元イベントが不正です')
     historyTime(row.sourceExportedAt)
     return
@@ -859,6 +936,9 @@ export function nextLureMasterHistorySequence(rows: readonly LureMasterHistoryRe
 }
 
 export const db = new Dexie('FishingLogDatabase') as Dexie & {
+  historicalTrips: Table<HistoricalTrip, string>
+  archivedReviews: Table<ArchivedReview, string>
+  historyImportBatches: Table<HistoryImportBatch, string>
   sharedLureColors: Table<import('./lurePhotoTypes').SharedLureColor, string>
   lureColorPhotoLinks: Table<import('./lurePhotoTypes').LureColorPhotoLink, number>
   lureColorPhotos: Table<import('./lurePhotoTypes').LureColorPhoto, string>
@@ -958,6 +1038,9 @@ db.version(12).stores({
   lureColorPhotos: 'id, sharedColorId, variantId, blobId',
   lurePhotoBlobs: 'id',
 })
+
+// Additive only: user-selected imports, no seed or writes to existing stores.
+db.version(13).stores({ historicalTrips: 'externalId, fishingDate, facilityId, importBatchId', archivedReviews: 'reviewId, kind, importBatchId', historyImportBatches: 'id, importedAt' })
 
 export const databaseConnection = { state: 'ready' as 'ready' | 'changed' | 'blocked' }
 const connectionListeners = new Set<(state: typeof databaseConnection.state) => void>()

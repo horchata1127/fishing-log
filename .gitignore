@@ -30,3 +30,6 @@ offline-test-results/
 docs/fishing-log-backup-*.json
 /docs/latest/fishing-log-backup-*.json
 /docs/rc45/fishing-log-backup-*.json
+
+# User-supplied history originals and private analysis exports (never publish).
+/docs/fish-log-history-review/

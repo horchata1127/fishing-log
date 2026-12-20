@@ -1,6 +1,7 @@
 import { db, validateTripSummaryMvp, validateWeatherObservation, tackleTableNames, validateTackleRecord, validateFishSpecies, validateFishCatch, validateCatchResult, validateCatchAction,
   weatherTableNames, weatherFields, validateWeatherLocation, validateWeatherHour, validateWeatherRequest,
   visualTableNames, validateVisualRecord, validateVisualSnapshot, validateVisualReferences,
+  historyTableNames, validateHistoricalTrip, validateArchivedReview, validateHistoryBatch, type HistoricalTrip, type ArchivedReview, type HistoryImportBatch,
   mergeLureMasterHistory, lureMasterHistoryHead, nextLureMasterHistorySequence, validateLureMasterHistoryRecord,
   validateAreaMap, validateFishingPosition, type AreaMap, type LureMasterHistoryRecord, type LureMasterRestoreRecord, type LureVisualProfile, type TemporaryLureColor } from '../db/database'
 import { facilityTableNames, validateFacilityStorage, readFacilityStorage, mergeFacilityStorage, validateLocationReferences, type FacilityStorage } from './facilityStorage'
@@ -14,12 +15,12 @@ export const allBackupTableNames = [...backupTableNames, ...tackleTableNames] as
 export const fullBackupTableNames = [...allBackupTableNames, 'fishSpecies'] as const
 type TableName = typeof allBackupTableNames[number]
 type Row = Record<string, unknown>
-type RestoredData = Record<typeof backupTableNames[number], Row[]> & Partial<Record<typeof tackleTableNames[number], Row[]>> & { fishSpecies?: Row[] } & Partial<FacilityStorage> & Partial<Record<typeof weatherTableNames[number], Row[]>> & { lureVisualProfiles?: LureVisualProfile[]; temporaryLureColors?: TemporaryLureColor[]; lureMasterImportHistory?: LureMasterHistoryRecord[]; areaMaps?: AreaMap[] }
-export const completeBackupTableNames = [...fullBackupTableNames, ...facilityTableNames, ...weatherTableNames, ...visualTableNames, 'lureMasterImportHistory', 'areaMaps'] as const
+type RestoredData = Record<typeof backupTableNames[number], Row[]> & Partial<Record<typeof tackleTableNames[number], Row[]>> & { fishSpecies?: Row[] } & Partial<FacilityStorage> & Partial<Record<typeof weatherTableNames[number], Row[]>> & { lureVisualProfiles?: LureVisualProfile[]; temporaryLureColors?: TemporaryLureColor[]; lureMasterImportHistory?: LureMasterHistoryRecord[]; areaMaps?: AreaMap[]; historicalTrips?: HistoricalTrip[]; archivedReviews?: ArchivedReview[]; historyImportBatches?: HistoryImportBatch[] }
+export const completeBackupTableNames = [...fullBackupTableNames, ...facilityTableNames, ...weatherTableNames, ...visualTableNames, 'lureMasterImportHistory', 'areaMaps', ...historyTableNames] as const
 
 export interface FishingLogBackup {
   format: 'fishing-log-backup'
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13
   exportedAt: string
   data: {
     trips: unknown[]
@@ -45,6 +46,9 @@ export interface FishingLogBackup {
     temporaryLureColors?: unknown[]
     lureMasterImportHistory?: unknown[]
     areaMaps?: unknown[]
+    historicalTrips?: unknown[]
+    archivedReviews?: unknown[]
+    historyImportBatches?: unknown[]
   }
 }
 
@@ -98,7 +102,7 @@ function dateTime(value: unknown, path: string): Date {
 /** 書き込み前に全テーブルを検証し、入力を変更せずDateを復元する。 */
 export function validateBackup(value: unknown): RestoredData {
   const backup = object(value, 'ルート')
-  if (backup.format !== 'fishing-log-backup' || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].includes(backup.version as number)) {
+  if (backup.format !== 'fishing-log-backup' || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].includes(backup.version as number)) {
     fail('format/version', '対応するFishing Logバックアップではありません')
   }
   dateTime(backup.exportedAt, 'exportedAt')
@@ -380,6 +384,31 @@ export function validateBackup(value: unknown): RestoredData {
       if (map && (map.facilityId !== p.snapshot.facilityId || map.zoneId !== p.snapshot.zoneId)) fail('tripEvents', '施設・エリア参照が不正です')
     }
   } else if (source.areaMaps !== undefined) fail('areaMaps', 'マップ・釣り座にはv12形式が必要です')
+  if (Number(backup.version) >= 13) {
+    const validators = { historicalTrips: validateHistoricalTrip, archivedReviews: validateArchivedReview, historyImportBatches: validateHistoryBatch }
+    for (const name of historyTableNames) {
+      const rows = source[name]
+      if (!Array.isArray(rows)) fail(name,'配列が必要です')
+      const keys = new Set<string>()
+      for (const row of rows) {
+        validators[name](row)
+        const key = (row as unknown as Row)[name === 'historicalTrips' ? 'externalId' : name === 'archivedReviews' ? 'reviewId' : 'id'] as string
+        if (keys.has(key)) fail(name,'IDが重複しています')
+        keys.add(key)
+      }
+      Object.assign(data,{ [name]: structuredClone(rows) })
+    }
+    const batches = new Map(data.historyImportBatches!.map(b=>[b.id,b]))
+    for (const t of data.historicalTrips!) {
+      if (t.facilityId && !data.facilities?.some(f=>f.id===t.facilityId)) fail('historicalTrips','施設参照が不正です')
+      if (t.importBatchId && !batches.get(t.importBatchId)?.externalIds.includes(t.externalId)) fail('historicalTrips','移行履歴参照が不正です')
+    }
+    for (const r of data.archivedReviews!) if (r.importBatchId && !batches.get(r.importBatchId)?.reviewIds.includes(r.reviewId)) fail('archivedReviews','移行履歴参照が不正です')
+    for (const b of data.historyImportBatches!) {
+      if (b.externalIds.some(id=>!data.historicalTrips!.some(t=>t.externalId===id && t.importBatchId===b.id)) ||
+        b.reviewIds.some(id=>!data.archivedReviews!.some(r=>r.reviewId===id && r.importBatchId===b.id))) fail('historyImportBatches','移行先の記録がありません')
+    }
+  } else for (const name of historyTableNames) if (source[name] !== undefined) fail(name,'旧釣行・レビューにはv13形式が必要です')
   return data
 }
 
@@ -392,6 +421,12 @@ export async function createBackup(): Promise<FishingLogBackup> {
     return result
   })
   const hasMaps = data.areaMaps.length > 0 || data.tripEvents.some(row => (row as Row).type === 'position')
+  if (historyTableNames.some(name=>data[name].length > 0)) {
+    const backup: FishingLogBackup = { format: 'fishing-log-backup', version: 13, exportedAt: new Date().toISOString(), data }
+    validateBackup(JSON.parse(JSON.stringify(backup)))
+    return backup
+  }
+  for (const name of historyTableNames) delete (data as Partial<typeof data>)[name]
   if (hasMaps) {
     const backup: FishingLogBackup = { format: 'fishing-log-backup', version: 12, exportedAt: new Date().toISOString(), data }
     validateBackup(JSON.parse(JSON.stringify(backup)))
@@ -482,6 +517,12 @@ export async function importBackup(file: File): Promise<void> {
       facilities: data.facilities ?? [], zones: data.zones ?? [], appMetadata: data.appMetadata ?? [],
     })
     validateLocationReferences(data, merged)
+    // Full restore replaces history too. Legacy backups explicitly contain no history;
+    // never retain summaries that could duplicate newly restored detail records.
+    for (const name of historyTableNames) {
+      await db.table(name).clear()
+      await db.table(name).bulkAdd(data[name] ?? [])
+    }
     if (data.areaMaps !== undefined) {
       for (const incoming of data.areaMaps) {
         const current = await db.areaMaps.get(incoming.id)
