@@ -19,6 +19,7 @@ import MyLuresScreen from './components/MyLuresScreen.vue'
 import TackleManagementScreen from './components/TackleManagementScreen.vue'
 import TripTackleSelector from './components/TripTackleSelector.vue'
 import FishSpeciesScreen from './components/FishSpeciesScreen.vue'
+import HistoryAnalysisScreen from './components/HistoryAnalysisScreen.vue'
 import TripDeleteDialog from './components/TripDeleteDialog.vue'
 import { getTripDeletionSummary, deleteFishingTrip, type TripDeletionSummary } from './utils/tripDeletion'
 import { loadFishChoices, defaultFishSpeciesId } from './utils/fishSpecies'
@@ -29,6 +30,7 @@ import { loadLureChoices, deleteCatch, updateCatch, registerCatch, registerSameA
   type LureOption, type LureSelection, type RecentLure } from './utils/catchRegistration'
 import {
   db,
+  historyTableNames,
   databaseConnection,
   subscribeDatabaseConnection,
   isCatch,
@@ -44,7 +46,7 @@ import {
   type VisualColorSnapshot,
 } from './db/database'
 
-type Screen = 'home' | 'new-trip' | 'fishing' | 'my-lures' | 'tackles' | 'fish-species' | 'lure-master'
+type Screen = 'home' | 'new-trip' | 'fishing' | 'my-lures' | 'tackles' | 'fish-species' | 'lure-master' | 'history-analysis'
 const homeMapManagerOpen = ref(false)
 const connectionState = ref(databaseConnection.state)
 const unsubscribeConnection = subscribeDatabaseConnection(state => { connectionState.value = state })
@@ -158,7 +160,7 @@ async function restoreData(event: Event) {
   }
 
   const ok = confirm(
-    'バックアップから復元すると、現在の釣行・釣果・ルアー・魚種・タックルなどの記録は置き換わるで。\n気象地点・気象データ・取得履歴も置き換わるで。旧形式に気象データがない場合、現在の気象データは引き継がへん。\n端末に追加した施設・エリアは残して、バックアップに含まれる施設・エリアを追加するで。\n同じ施設・エリアIDで内容が違う場合は、何も変更せず復元を中止するで。公式マスターは古い状態には戻さへん。\nほんまに復元する？'
+    'バックアップから復元すると、現在の釣行・釣果・ルアー・魚種・タックルなどの記録は置き換わるで。\n旧釣行・反省会・移行履歴も置き換わるで。これらを含まない旧形式を復元すると、現在の旧釣行・反省会は引き継がへん。\n気象地点・気象データ・取得履歴も置き換わるで。旧形式に気象データがない場合、現在の気象データは引き継がへん。\n端末に追加した施設・エリアは残して、バックアップに含まれる施設・エリアを追加するで。\n同じ施設・エリアIDで内容が違う場合は、何も変更せず復元を中止するで。公式マスターは古い状態には戻さへん。\nほんまに復元する？'
   )
 
   if (!ok) {
@@ -665,6 +667,7 @@ async function deleteAllData() {
       db.tackleSets,
       db.fishSpecies,
       ...photoTableNames.map(name => db.table(name)),
+      ...historyTableNames.map(name => db.table(name)),
     ],
     async () => {
       await db.catches.clear()
@@ -684,6 +687,7 @@ async function deleteAllData() {
       await db.lureManufacturers.clear()
       await db.trips.clear()
       for (const name of photoTableNames) await db.table(name).clear()
+      for (const name of historyTableNames) await db.table(name).clear()
     }
   )
 
@@ -751,6 +755,7 @@ async function tripInformationSaved(trip: FishingTrip) {
       <button class="secondary-button" @click="openVisualDictionary()">ビジュアルカラー辞書</button>
       <button class="secondary-button" @click="screen = 'tackles'">タックル管理</button>
       <button class="secondary-button" @click="screen = 'fish-species'">魚種マスター管理</button>
+      <button class="secondary-button" @click="screen = 'history-analysis'">釣行分析・大反省会</button>
 
       <button class="backup-button" @click="backupData">
         📦 データをバックアップ
@@ -799,6 +804,7 @@ async function tripInformationSaved(trip: FishingTrip) {
     <MyLuresScreen v-else-if="screen === 'my-lures'" @back="goHome" @select-lure="openLureDetail" />
     <TackleManagementScreen v-else-if="screen === 'tackles'" @back="goHome" />
     <FishSpeciesScreen v-else-if="screen === 'fish-species'" @back="goHome" />
+    <HistoryAnalysisScreen v-else-if="screen === 'history-analysis'" @back="goHome" @open-trip="openTrip" />
 
     <!-- 新規釣行 -->
     <template v-else-if="screen === 'new-trip'">

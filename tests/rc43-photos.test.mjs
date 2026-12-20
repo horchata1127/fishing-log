@@ -23,7 +23,7 @@ after(async () => { db.close(); await db.delete(); await loader.close() })
 
 test('native v11 to v12 upgrade preserves all 23 original stores, schemas and sparse IDs and adds four empty photo stores', async () => {
   const { default: Dexie } = await import('dexie')
-  const originals = db.tables.filter(t => !photoTableNames.includes(t.name))
+  const originals = db.tables.filter(t => !photoTableNames.includes(t.name) && !['historicalTrips','archivedReviews','historyImportBatches'].includes(t.name))
   const schema = Object.fromEntries(originals.map(t => [t.name, [t.schema.primKey.src, ...t.schema.indexes.map(i => i.src)].join(',')]))
   await db.delete()
   const legacy = new Dexie(db.name); legacy.version(11).stores(schema); await legacy.open()
@@ -34,7 +34,7 @@ test('native v11 to v12 upgrade preserves all 23 original stores, schemas and sp
     }
     const before = Object.fromEntries(await Promise.all(legacy.tables.map(async t => [t.name, await t.toArray()])))
     assert.equal(legacy.tables.length, 23); legacy.close(); await db.open()
-    assert.equal(db.verno, 12); assert.equal(db.tables.length, 27)
+    assert.equal(db.verno, 13); assert.equal(db.tables.length, 30)
     for (const [name, rows] of Object.entries(before)) {
       assert.deepEqual(await db.table(name).toArray(), rows, name)
       const table = db.table(name)

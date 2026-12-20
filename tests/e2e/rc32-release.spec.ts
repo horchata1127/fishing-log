@@ -59,7 +59,7 @@ test('ブラウザーのRC31相当DB v8を現行DBへ更新して旧19テーブ�
         return { version: db.version, data }
       } finally { db.close() }
     })
-    expect(after.version).toBe(120); expect(Object.keys(after.data)).toHaveLength(27)
+    expect(after.version).toBe(130); expect(Object.keys(after.data)).toHaveLength(30)
     for (const [name, rows] of Object.entries(baseline.data)) {
       const canonical = rows.map(row => { const result = { ...row }; for (const field of name === 'trips' ? ['startedAt', 'endedAt'] : name === 'catches' ? ['caughtAt'] : name === 'tripEvents' ? ['occurredAt'] : []) if (result[field]) result[field] = new Date(result[field]).toISOString(); return result })
       if (['facilities', 'zones', 'appMetadata'].includes(name)) for (const row of canonical) expect(after.data[name]).toContainEqual(row)
@@ -68,6 +68,7 @@ test('ブラウザーのRC31相当DB v8を現行DBへ更新して旧19テーブ�
     expect(after.data.lureVisualProfiles).toEqual([]); expect(after.data.temporaryLureColors).toEqual([]); expect(after.data.lureMasterImportHistory).toEqual([])
     expect(errors).toEqual([])
     for (const name of ['sharedLureColors', 'lureColorPhotoLinks', 'lureColorPhotos', 'lurePhotoBlobs']) expect(after.data[name]).toEqual([])
+    for (const name of ['historicalTrips','archivedReviews','historyImportBatches']) expect(after.data[name]).toEqual([])
     await info.attach('native-upgrade', { body: JSON.stringify({ from: 80, to: 120, retainedTables: 19, variants: after.data.lureVariants!.length, weatherHours: after.data.tripWeatherHours!.length }), contentType: 'application/json' })
   } finally { await context.close() }
 })
