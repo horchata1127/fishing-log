@@ -52,6 +52,10 @@ const year = computed({
   set: value => { selectedYear.value = value },
 })
 const report = computed(() => ledgerYear(rows.value ?? [], year.value))
+function spendingLabel({ totalYen, trips }: ReturnType<typeof ledgerYear>['annual']) {
+  return ledgerYen(totalYen, trips === 0 ? '0円' : '未集計')
+}
+
 const budget = computed(() => budgets.value && effectiveBudget(budgets.value, Number(year.value)))
 const budgetMonthNumber = computed(() => year.value > currentYear.value ? 1 : Number(day.value.slice(5, 7)))
 const balances = computed(() => {
@@ -100,7 +104,7 @@ const styles: Record<string, string> = {
     <template v-else>
       <dl class="annual-metrics">
         <div><dt>総釣果数</dt><dd data-testid="ledger-annual-catches">{{ report.annual.catches.toLocaleString('ja-JP') }}匹</dd></div>
-        <div><dt>総支出</dt><dd data-testid="ledger-annual-spending">{{ ledgerYen(report.annual.totalYen) }}</dd></div>
+        <div><dt>総支出</dt><dd data-testid="ledger-annual-spending">{{ spendingLabel(report.annual) }}</dd></div>
       </dl>
       <p class="annual-detail">釣行 {{ report.annual.trips }}回<span v-if="budget"> / 目標 {{ budget.annualTripGoal }}回</span> <span v-if="report.annual.unconfirmed">・ 費用未確認 {{ report.annual.unconfirmed }}件</span></p>
       <p v-if="report.annual.unconfirmed" class="partial">
@@ -147,7 +151,7 @@ const styles: Record<string, string> = {
           <th scope="row">{{ index + 1 }}月</th>
           <td>{{ month.trips }}回</td><td>{{ month.catches.toLocaleString('ja-JP') }}匹</td>
           <td>{{ ledgerYen(month.tripYen, '—') }}</td><td>{{ ledgerYen(month.gearYen, '—') }}</td>
-          <td>{{ ledgerYen(month.totalYen) }}<small v-if="month.unconfirmed" class="partial">部分集計<br>未確認 {{ month.unconfirmed }}件</small></td>
+          <td>{{ spendingLabel(month) }}<small v-if="month.unconfirmed" class="partial">部分集計<br>未確認 {{ month.unconfirmed }}件</small></td>
         </tr>
       </tbody>
     </table>

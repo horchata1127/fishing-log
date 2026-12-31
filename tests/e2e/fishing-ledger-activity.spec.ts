@@ -25,10 +25,12 @@ function fixture() {
         { externalId: '1', entryKind: 'manual', source: 'manual', fishingDate: '2027-01-31', recordGranularity: 'summary', fishingAreaName: '合成池の別釣行', catchCount: 3 },
         { ...legacy, externalId: 'old', fishingDate: '2026-12-31', fishingAreaName: '前年の合成釣り場', catchCount: 7 },
         { ...legacy, externalId: 'february', fishingDate: '2027-02-01', fishingAreaName: '合成川下流', catchCount: 2 },
+        { ...legacy, externalId: 'confirmed-free', fishingDate: '2025-01-01', fishingAreaName: '合成無料釣行', catchCount: 0 },
       ],
       tripExpenses: [
         { tripKind: 'detail', tripId: 1, permitYen: 1200, updatedAt: savedAt },
         { tripKind: 'summary', tripId: '1', transport: 'none', updatedAt: savedAt, confirmedAt: savedAt },
+        { tripKind: 'summary', tripId: 'confirmed-free', transport: 'none', updatedAt: savedAt, confirmedAt: savedAt },
       ],
       gearPurchaseEvents: [
         { id: 'a', purchaseDate: '2027-01-31', amountYen: 500, memo: '合成購入 A' },
@@ -76,6 +78,8 @@ test('one home timeline combines ledger rows and keeps spend and catches aligned
   await expect(january.getByRole('cell')).toHaveText(['2回', '4匹', '1,200円', '1,000円', /2,200円.*部分集計/])
   const february = months.getByRole('row').filter({ has: page.getByRole('rowheader', { name: '2月', exact: true }) })
   await expect(february.getByRole('cell')).toHaveText(['2回', '2匹', '—', '—', /未集計.*部分集計/])
+  const march = months.getByRole('row').filter({ has: page.getByRole('rowheader', { name: '3月', exact: true }) })
+  await expect(march.getByRole('cell')).toHaveText(['0回', '0匹', '—', '—', '0円'])
   if (info.project.name.includes('mobile')) {
     const viewport = page.viewportSize()!
     await page.setViewportSize({ width: 320, height: viewport.height })
@@ -99,6 +103,16 @@ test('one home timeline combines ledger rows and keeps spend and catches aligned
   await expect(timeline.getByRole('article')).toHaveCount(2)
   await expect(timeline).toContainText('前年の合成釣り場')
   await expect(timeline).not.toContainText('合成購入')
+  await year.selectOption('2025')
+  await expect(spending).toHaveText('0円')
+  await expect(annual).not.toContainText('部分集計')
+  await expect(timeline).toContainText('費用 0円（確認済み）')
+  await page.getByText('月間実績', { exact: true }).click()
+  await expect(january.getByRole('cell')).toHaveText(['1回', '0匹', '0円', '—', '0円'])
+  await year.selectOption('2028')
+  await expect(annual).toContainText('釣行 0回')
+  await expect(spending).toHaveText('0円')
+  await expect(timeline).toContainText('この年度の活動記録はありません。')
   await year.selectOption('2027')
   await expect(spending).toHaveText('2,200円')
 })
