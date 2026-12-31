@@ -22,13 +22,16 @@ import FishSpeciesScreen from './components/FishSpeciesScreen.vue'
 import HistoryAnalysisScreen from './components/HistoryAnalysisScreen.vue'
 import LedgerHome from './components/LedgerHome.vue'
 import LedgerRecordsScreen from './components/LedgerRecordsScreen.vue'
+import BudgetSettingsEditor from './components/BudgetSettingsEditor.vue'
+import TripStartDecision from './components/TripStartDecision.vue'
 import TripExpenseEditor from './components/TripExpenseEditor.vue'
 import { parseEventDateTime } from './utils/tripEvents'
 import { createRetrospectiveTrip, sameDayTrips, validateActualDay } from './utils/ledgerRecords'
 import TripDeleteDialog from './components/TripDeleteDialog.vue'
 import { getTripDeletionSummary, deleteFishingTrip, type TripDeletionSummary } from './utils/tripDeletion'
 import { loadFishChoices, defaultFishSpeciesId } from './utils/fishSpecies'
-import { availableTackleSets, createTrip, updateTripTackles, suggestTackleSetId } from './utils/tackleManagement'
+import { availableTackleSets, updateTripTackles, suggestTackleSetId } from './utils/tackleManagement'
+import { budgetStartYear, startBudgetedTrip, type StartDecision } from './utils/ledgerBudget'
 import { exportBackup, importBackup } from './utils/backup'
 import { photoTableNames } from './utils/lurePhotos'
 import { loadLureChoices, deleteCatch, updateCatch, registerCatch, registerRetrospectiveCatch, registerSameAsPrevious,
@@ -55,6 +58,10 @@ import {
 
 type Screen = 'home' | 'new-trip' | 'fishing' | 'my-lures' | 'tackles' | 'fish-species' | 'lure-master' | 'history-analysis' | 'ledger-gear' | 'ledger-summary'
 const expenseTrip = ref<TripExpenseKey>()
+const budgetEditingYear = ref<number>()
+const startDecision = shallowRef<StartDecision>()
+const startError = ref('')
+const startUsesJstDate = ref(false)
 const ledgerYear = ref<string>()
 const ledgerEntryId = ref<string>()
 const importedSummaryId = ref<string>()
@@ -344,11 +351,15 @@ async function loadMyLureOptions() {
 
 async function openNewTrip(retrospective = false) {
   retrospectiveTrip.value = retrospective
+  startDecision.value = undefined
+  startError.value = ''
   retrospectiveCandidates.value = undefined
   actualStart.value = ''; actualEnd.value = ''
   newTripFacilityId.value = undefined; newTripZoneId.value = undefined
   newTripArea.value = ''
-  newTripDate.value = retrospective ? jstDay(new Date()) : localCalendarDate()
+  const today = jstDay(new Date())
+  startUsesJstDate.value = !retrospective && Number(today.slice(0, 4)) >= budgetStartYear
+  newTripDate.value = retrospective || startUsesJstDate.value ? today : localCalendarDate()
   newTripStyle.value = 'AREA_TROUT'
   newTripWeather.value = ''
   tripSetSelection.value = []
@@ -358,13 +369,20 @@ async function openNewTrip(retrospective = false) {
   } catch (error) { alert(error instanceof Error ? error.message : String(error)) }
 }
 
-async function startTrip(confirmedSeparate = false) {
+async function startTrip(confirmedSeparate = false, approval?: string) {
   if (savingTrip.value || locationBusy.value) return
   if (!newTripFacilityId.value && !newTripArea.value.trim()) {
     alert('釣り場を入力してな！')
     return
   }
 
+  startDecision.value = undefined
+  startError.value = ''
+  const today = jstDay(new Date())
+  if (!retrospectiveTrip.value && Number(today.slice(0, 4)) >= budgetStartYear) {
+    newTripDate.value = today
+    startUsesJstDate.value = true
+  }
   const trip: FishingTrip = {
     fishingAreaName: newTripArea.value.trim(),
     fishingDate: newTripDate.value,
@@ -382,24 +400,34 @@ async function startTrip(confirmedSeparate = false) {
       const selected = await loadLocationChoices(trip.facilityId)
       trip.fishingAreaName = selected.facility!.name
     }
-    let reviewedCandidates: string | undefined
     if (retrospectiveTrip.value) {
       trip.startedAt = parseEventDateTime(actualStart.value)
       trip.endedAt = parseEventDateTime(actualEnd.value)
       validateActualDay(trip.fishingDate)
       const candidates = await sameDayTrips(trip.fishingDate)
-      reviewedCandidates = JSON.stringify(candidates)
+      const reviewedCandidates = JSON.stringify(candidates)
       if (candidates.length && (!confirmedSeparate || reviewedCandidates !== JSON.stringify(retrospectiveCandidates.value))) {
         retrospectiveCandidates.value = candidates
         return
       }
+      const id = await createRetrospectiveTrip(trip, reviewedCandidates)
+      currentTrip.value = { ...trip, id }
+    } else {
+      const result = await startBudgetedTrip(trip, approval)
+      if (result.kind !== 'started') {
+        startDecision.value = result
+        return
+      }
+      currentTrip.value = result.trip
     }
-    const id = retrospectiveTrip.value ? await createRetrospectiveTrip(trip, reviewedCandidates) : await createTrip(trip)
-    currentTrip.value = { ...trip, id }
     catches.value = []
     tripEvents.value = []
     screen.value = 'fishing'
-  } catch (error) { alert(error instanceof Error ? error.message : String(error)) }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    if (retrospectiveTrip.value) alert(message)
+    else startError.value = `開始できませんでした。 ${message} もう一度開始操作をお試しください。`
+  }
   finally { savingTrip.value = false }
 }
 
@@ -726,7 +754,7 @@ function tripInformationSaved(trip: FishingTrip) {
   <p v-if="facilityReleaseError" role="alert">{{ facilityReleaseError }}</p>
   <p v-if="restoringData" role="status">バックアップを復元しています…</p>
   <main class="app" :inert="initializingFacilityRelease || restoringData || offline.updating" :aria-busy="initializingFacilityRelease || restoringData || offline.updating">
-    <OfflineStatus :safe="!initializingFacilityRelease && (screen === 'home' || screen === 'lure-master') && !expenseTrip && !homeMapManagerOpen && !dictionaryOpen && !editingTripFacility && !editingTripInformation && !locationBusy && !savingLocation && !backingUp && !catalogPanel?.busy && !catalogPanel?.preview && !restoringData && !savingTrip && !savingCatch && !preparingTripDeletion && !deletingTrip && !tripDeletionSummary && !showCatchForm && !editingTripTackles" />
+    <OfflineStatus :safe="!initializingFacilityRelease && (screen === 'home' || screen === 'lure-master') && !expenseTrip && !budgetEditingYear && !homeMapManagerOpen && !dictionaryOpen && !editingTripFacility && !editingTripInformation && !locationBusy && !savingLocation && !backingUp && !catalogPanel?.busy && !catalogPanel?.preview && !restoringData && !savingTrip && !savingCatch && !preparingTripDeletion && !deletingTrip && !tripDeletionSummary && !showCatchForm && !editingTripTackles" />
     <p v-if="connectionState === 'changed'" role="alert">別の画面でデータベースが更新されたため、この画面からは保存できません。入力中の内容をメモしてから、この画面を手動で再読み込みしてください。</p>
     <p v-else-if="connectionState === 'blocked'" role="alert">別のFishing Log画面がデータベースの更新を待たせています。その画面の入力を保存して閉じてください。自動で再読み込みはしません。</p>
     <!-- ホーム -->
@@ -739,7 +767,7 @@ function tripInformationSaved(trip: FishingTrip) {
       </header>
 
       <LedgerHome v-model:year="ledgerYear" @open-trip="openTrip" @expense="expenseTrip = $event"
-        @open-record="openLedgerRecords" @open-imported="openHistoryAnalysis">
+        @open-record="openLedgerRecords" @open-imported="openHistoryAnalysis" @open-budget="budgetEditingYear = $event">
         <div class="home-actions" role="group" aria-label="活動の登録">
           <button class="primary-button" @click="openNewTrip()">＋ 新しい釣行を開始</button>
           <button type="button" class="secondary-button" @click="openLedgerRecords('summary')">実施済みの釣行を登録</button>
@@ -798,8 +826,10 @@ function tripInformationSaved(trip: FishingTrip) {
         <label>
           <span>釣行日</span>
 
-          <input v-model="newTripDate" type="date" @input="retrospectiveCandidates = undefined" />
+          <input v-model="newTripDate" type="date" :readonly="startUsesJstDate" :aria-describedby="startUsesJstDate ? 'start-date-note' : undefined"
+            @input="retrospectiveCandidates = undefined" />
         </label>
+        <small v-if="startUsesJstDate" id="start-date-note">日本時間の当日で開始します。</small>
         <template v-if="retrospectiveTrip">
           <label>開始日時（日本時間）<input v-model="actualStart" type="datetime-local" /></label>
           <label>終了日時（日本時間）<input v-model="actualEnd" type="datetime-local" /></label>
@@ -841,6 +871,10 @@ function tripInformationSaved(trip: FishingTrip) {
       </section>
 
       <TripTackleSelector v-model="tripSetSelection" :sets="availableSets" :inert="savingTrip" />
+      <p v-if="startError" role="alert">{{ startError }}</p>
+      <TripStartDecision v-if="startDecision && !retrospectiveTrip" :decision="startDecision"
+        @expense="expenseTrip = $event" @budget="budgetEditingYear = $event" @resume="openTrip"
+        @approve="startTrip(false, $event)" @cancel="startDecision = undefined" />
       <section v-if="retrospectiveCandidates?.length" class="card" aria-label="同日の釣行">
         <p>同日の記録があります。同じ釣行なら戻り、既存の記録を開いてください。</p>
         <ul><li v-for="row in retrospectiveCandidates" :key="row.kind + row.id">{{ row.kind }} ・ {{ row.name ?? '施設未設定' }}<span v-if="'count' in row"> ・ {{ row.count }}匹</span></li></ul>
@@ -881,6 +915,7 @@ function tripInformationSaved(trip: FishingTrip) {
     <TripInformationEditor v-if="editingTripInformation && currentTrip" :trip="currentTrip" @saved="tripInformationSaved" @cancel="editingTripInformation = false" />
     <TripFacilityEditor v-if="editingTripFacility && currentTrip" :trip="currentTrip" @saved="facilityLinked" @cancel="editingTripFacility = false" />
     <TripExpenseEditor v-if="expenseTrip" :trip-key="expenseTrip" @close="expenseTrip = undefined" />
+    <BudgetSettingsEditor v-if="budgetEditingYear" :year="budgetEditingYear" @close="budgetEditingYear = undefined" />
     <CatchModal v-if="showCatchForm && pendingCaughtAt" :caught-at="pendingCaughtAt" :editing="!!editingCatch" :retrospective="retrospectiveCatch" v-model:retrospective-date-time="actualCatchTime" @update:caught-at="pendingCaughtAt = $event" v-model:memo="catchMemo"
       :visual-color-snapshot="catchVisualSnapshot ?? undefined" :visual-category="catchVisualCategory" @update:visual-color-snapshot="updateVisualSnapshot"
       @refresh-choices="loadMyLureOptions"

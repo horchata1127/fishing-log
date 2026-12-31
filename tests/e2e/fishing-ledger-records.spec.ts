@@ -220,7 +220,7 @@ test('detailed retrospective catches survive failed expense saves and transit ch
   expect(await readState(page)).toEqual(before)
   await page.reload()
   await page.getByRole('button', { name: /^合成 詳細釣行 / }).click()
-  await page.getByRole('button', { name: '釣行費用', exact: true }).click()
+  await page.getByRole('group', { name: '釣行の操作' }).getByRole('button', { name: '釣行費用', exact: true }).click()
   await expect(expense).toContainText('保存済み：入力途中')
   await expect(expense.getByLabel('交通区分')).toHaveValue('none')
   await expect(expense.locator('output')).toHaveText('1,200円')

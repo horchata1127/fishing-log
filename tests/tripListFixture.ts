@@ -24,6 +24,7 @@ export async function restoreTripList(page: Page) {
 }
 
 export async function verifyTripList(page: Page) {
+  await page.getByRole('combobox', { name: '年度' }).selectOption('2026')
   for (const [id, count] of [[1, 2], [2, 2], [3, 0], [4, 0], [5, 13]]) {
     const row = page.locator(`[data-trip-id="${id}"]`)
     await expect(row.locator('.trip-catch-count')).toHaveText(`${count}匹`)

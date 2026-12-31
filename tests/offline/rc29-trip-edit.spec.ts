@@ -9,7 +9,20 @@ test('RC29 ended trip editing persists offline across restart and v7 restore', a
   const origin = 'http://127.0.0.1:4188', url = `${origin}/fishing-log/`
   await fetch(`${origin}/__test/version?v=A`, { method: 'POST' })
   const profile = await mkdtemp(join(tmpdir(), 'fishing-timeline-offline-')), mobile = info.project.name.includes('mobile')
-  const launch = (offline = false) => chromium.launchPersistentContext(profile, { offline, serviceWorkers: 'allow', viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 }, isMobile: mobile, hasTouch: mobile, locale: 'ja-JP', timezoneId: 'Asia/Tokyo' })
+  const launch = async (offline = false) => {
+    const context = await chromium.launchPersistentContext(profile, { offline, serviceWorkers: 'allow', viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 }, isMobile: mobile, hasTouch: mobile, locale: 'ja-JP', timezoneId: 'Asia/Tokyo' })
+    await context.addInitScript(fixedTime => {
+      // Keep native Date instances recognizable to Dexie when it clones IndexedDB rows.
+      const fixedDate = new Proxy(Date, {
+        construct: (target, args) => Reflect.construct(target, args.length ? args : [fixedTime]),
+        apply: target => new target(fixedTime).toString(),
+        get: (target, key, receiver) => key === 'now' ? () => fixedTime : Reflect.get(target, key, receiver),
+      })
+      fixedDate.prototype.constructor = fixedDate
+      window.Date = fixedDate
+    }, Date.parse('2026-10-19T00:00:00Z'))
+    return context
+  }
   let context = await launch()
   try {
     let page = context.pages()[0]!

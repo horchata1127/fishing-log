@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref, shallowRef, watch } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef, watch } from 'vue'
 import { liveQuery } from 'dexie'
-import { jstDay, type FishingTrip, type TripExpenseKey } from '../db/database'
+import { db, jstDay, type BudgetSettings, type FishingTrip, type TripExpenseKey } from '../db/database'
 import { ledgerActivities, ledgerYear, ledgerYen, loadLedgerSnapshot, type LedgerActivity } from '../utils/ledgerActivity'
+import { budgetBalances, budgetStartYear, effectiveBudget, ensureBudgetSettings } from '../utils/ledgerBudget'
 
 const selectedYear = defineModel<string>('year')
 const emit = defineEmits<{
@@ -10,24 +11,64 @@ const emit = defineEmits<{
   expense: [key: TripExpenseKey]
   openRecord: [kind: 'gear' | 'summary', id: string]
   openImported: [id: string]
+  openBudget: [year: number]
 }>()
 
 const rows = shallowRef<LedgerActivity[]>()
+const budgets = shallowRef<BudgetSettings[]>()
+const day = ref(jstDay(new Date()))
 const error = ref('')
+const budgetError = ref('')
+function updateDay() { day.value = jstDay(new Date()) }
 const subscription = liveQuery(async () => ledgerActivities(await loadLedgerSnapshot())).subscribe({
-  next: activities => { rows.value = activities },
+  next: activities => { updateDay(); rows.value = activities },
   error: () => { error.value = '活動の読み込みに失敗しました。画面を開き直してください。' },
 })
-onUnmounted(() => subscription.unsubscribe())
+const budgetSubscription = liveQuery(() => db.budgetSettings.toArray()).subscribe({
+  next: settings => { budgets.value = settings },
+  error: () => { budgetError.value = '予算設定を読み込めませんでした。画面を開き直してください。' },
+})
+let dayTimer: number
+onMounted(() => {
+  dayTimer = window.setInterval(updateDay, 30_000)
+  window.addEventListener('focus', updateDay)
+})
+onUnmounted(() => {
+  subscription.unsubscribe()
+  budgetSubscription.unsubscribe()
+  window.clearInterval(dayTimer)
+  window.removeEventListener('focus', updateDay)
+})
 
 const recordedYears = computed(() => [...new Set(rows.value?.map(row => row.date.slice(0, 4)))])
-const currentYear = computed(() => jstDay(new Date()).slice(0, 4))
-const years = computed(() => [...new Set([...recordedYears.value, currentYear.value, ...(selectedYear.value ? [selectedYear.value] : [])])].sort().reverse())
+const currentYear = computed(() => day.value.slice(0, 4))
+const nextYear = computed(() => String(Math.min(Number(currentYear.value) + 1, 9999)))
+const years = computed(() => [...new Set([
+  ...recordedYears.value, ...(budgets.value ?? []).map(row => String(row.year)),
+  currentYear.value, nextYear.value, ...(selectedYear.value ? [selectedYear.value] : []),
+])].sort().reverse())
 const year = computed({
-  get: () => selectedYear.value ?? recordedYears.value[0] ?? currentYear.value,
+  get: () => selectedYear.value ?? currentYear.value,
   set: value => { selectedYear.value = value },
 })
 const report = computed(() => ledgerYear(rows.value ?? [], year.value))
+const budget = computed(() => budgets.value && effectiveBudget(budgets.value, Number(year.value)))
+const budgetMonthNumber = computed(() => year.value > currentYear.value ? 1 : Number(day.value.slice(5, 7)))
+const balances = computed(() => {
+  if (!budget.value || !rows.value) return
+  try { return budgetBalances(budget.value.annualBudgetYen, report.value.months.map(month => month.totalYen)) }
+  catch { return undefined }
+})
+const budgetMonth = computed(() => balances.value?.months[budgetMonthNumber.value - 1])
+const consumption = computed(() => budget.value?.annualBudgetYen && balances.value
+  ? new Intl.NumberFormat('ja-JP', { style: 'percent', maximumFractionDigits: 1 }).format(balances.value.annualSpending / budget.value.annualBudgetYen)
+  : '—')
+watch([budgets, currentYear], async ([settings, current]) => {
+  const numericYear = Number(current)
+  if (!settings || numericYear < budgetStartYear || settings.some(row => row.year === numericYear)) return
+  try { await ensureBudgetSettings(numericYear); budgetError.value = '' }
+  catch { budgetError.value = '年度予算を初期化できませんでした。画面を開き直してください。' }
+})
 const pageSize = 12
 const visibleCount = ref(pageSize)
 const visibleActivities = computed(() => report.value.activities.slice(0, visibleCount.value))
@@ -61,17 +102,37 @@ const styles: Record<string, string> = {
         <div><dt>総釣果数</dt><dd data-testid="ledger-annual-catches">{{ report.annual.catches.toLocaleString('ja-JP') }}匹</dd></div>
         <div><dt>総支出</dt><dd data-testid="ledger-annual-spending">{{ ledgerYen(report.annual.totalYen) }}</dd></div>
       </dl>
-      <p class="annual-detail">釣行 {{ report.annual.trips }}回 <span v-if="report.annual.unconfirmed">・ 費用未確認 {{ report.annual.unconfirmed }}件</span></p>
+      <p class="annual-detail">釣行 {{ report.annual.trips }}回<span v-if="budget"> / 目標 {{ budget.annualTripGoal }}回</span> <span v-if="report.annual.unconfirmed">・ 費用未確認 {{ report.annual.unconfirmed }}件</span></p>
       <p v-if="report.annual.unconfirmed" class="partial">
         部分集計（釣行費用 {{ report.annual.recordedExpenses }}/{{ report.annual.trips }}件登録済み）
       </p>
+      <p v-if="budgetError && Number(year) >= budgetStartYear" role="alert">{{ budgetError }}</p>
+      <div v-if="budget" class="budget-overview" aria-label="予算実績" role="group">
+        <dl class="budget-values">
+          <div><dt>年間予算</dt><dd>{{ ledgerYen(budget.annualBudgetYen) }}</dd></div>
+          <div><dt>年間残高</dt><dd data-testid="ledger-budget-annual">{{ balances ? ledgerYen(balances.annualRemaining) : '集計範囲外' }}</dd></div>
+          <div><dt>予算消化率</dt><dd>{{ consumption }}</dd></div>
+        </dl>
+        <p v-if="report.annual.unconfirmed" class="partial">残高は登録済み支出に基づく暫定値です。</p>
+        <div class="budget-actions">
+          <details v-if="budgetMonth" class="month-budget">
+            <summary>{{ budgetMonthNumber }}月の残高 <strong data-testid="ledger-budget-month">{{ ledgerYen(budgetMonth.remaining) }}</strong></summary>
+            <dl class="budget-values">
+              <div><dt>基本配分</dt><dd>{{ ledgerYen(budgetMonth.allocation) }}</dd></div>
+              <div><dt>{{ budgetMonth.carry < 0 ? '前借り反映額' : '前月繰越' }}</dt><dd>{{ ledgerYen(budgetMonth.carry) }}</dd></div>
+              <div><dt>当月実績支出</dt><dd>{{ ledgerYen(budgetMonth.spending) }}</dd></div>
+            </dl>
+          </details>
+          <button type="button" class="row-action" @click="emit('openBudget', budget.year)">予算設定・変更履歴</button>
+        </div>
+      </div>
     </template>
   </section>
 
   <section v-if="activeTrips.length" class="ledger-card active-trips" aria-label="進行中の釣行">
     <h2>進行中の釣行</h2>
     <button v-for="row in activeTrips" :key="row.key" type="button" @click="emit('openTrip', row.trip)">
-      再開する <strong>{{ row.facility }}</strong> <time :datetime="row.date">{{ row.date.replaceAll('-', '/') }}</time>
+      再開する <strong>{{ row.trip.fishingAreaName }}</strong> <time :datetime="row.date">{{ row.date.replaceAll('-', '/') }}</time>
     </button>
   </section>
 
@@ -110,7 +171,7 @@ const styles: Record<string, string> = {
       <template v-else>
         <button v-if="row.kind === 'detail'" type="button" class="trip-row row-line" :data-trip-id="row.trip.id" @click="emit('openTrip', row.trip)">
           <span class="trip-info">
-            <strong>{{ row.facility }}</strong>
+            <strong>{{ row.trip.fishingAreaName }}</strong>
             <time :datetime="row.date">{{ row.date.replaceAll('-', '/') }}</time>
             <small>{{ row.trip.endedAt ? '詳細釣行' : '進行中' }} ・ {{ styles[row.trip.fishingStyle ?? 'AREA_TROUT'] }}</small>
           </span>
@@ -149,6 +210,17 @@ h2 { margin: 0 0 8px; font-size: 1.125rem; }
 .annual-metrics dd { margin: 0; color: #13795b; font-size: clamp(1.25rem, 4.5vw, 1.75rem); font-weight: 800; font-variant-numeric: tabular-nums; }
 .annual-detail, .partial { font-size: .875rem; }
 .partial { color: #865716; }
+.budget-overview { margin-top: 10px; padding-top: 8px; border-top: 1px solid #edf0f2; }
+.budget-values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 4px; overflow-wrap: anywhere; }
+.budget-values dt { color: var(--text-muted); font-size: .75rem; }
+.budget-values dd { margin: 0; font-size: .9rem; font-weight: 700; }
+.budget-actions { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 4px 8px; margin-top: 4px; }
+.month-budget { flex: 1 1 10rem; }
+@media (max-width: 480px) {
+  .month-budget[open] { flex-basis: 100%; }
+}
+.month-budget summary { min-height: 44px; padding: 10px 0; cursor: pointer; font-size: .875rem; }
+.month-budget strong { margin-left: 4px; }
 .active-trips button { display: block; width: 100%; margin-top: 6px; text-align: left; overflow-wrap: anywhere; }
 .monthly summary { display: list-item; min-height: 44px; padding: 10px 0; cursor: pointer; font-weight: 700; }
 .monthly { padding-block: 4px; }
