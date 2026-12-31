@@ -6,7 +6,7 @@ import {
   saveGearPurchase, saveSummaryTrip, validateActualDay, type ManualSummaryTrip,
 } from '../utils/ledgerRecords'
 
-const props = defineProps<{ mode: 'summary' | 'gear' }>()
+const props = defineProps<{ mode: 'summary' | 'gear'; initialEntryId?: string }>()
 const emit = defineEmits<{ back: []; expense: [key: TripExpenseKey]; detail: [] }>()
 const styles = {
   AREA_TROUT: 'エリアトラウト', CHUBBING: 'チャビング', NATIVE_TROUT: 'ネイティブトラウト', BASS: 'バス', OTHER: 'その他',
@@ -33,7 +33,15 @@ async function refresh() {
   }
 }
 onMounted(async () => {
-  try { await refresh() } catch (e) { error.value = (e as Error).message }
+  try {
+    await refresh()
+    if (!props.initialEntryId) return
+    const row = props.mode === 'gear'
+      ? purchases.value.find(purchase => purchase.id === props.initialEntryId)
+      : trips.value.find((trip): trip is ManualSummaryTrip => trip.entryKind === 'manual' && trip.externalId === props.initialEntryId)
+    if (row) openForm(row)
+    else error.value = '編集する記録が見つかりません。'
+  } catch (e) { error.value = (e as Error).message }
 })
 
 function openForm(row?: GearPurchaseEvent | ManualSummaryTrip) {
