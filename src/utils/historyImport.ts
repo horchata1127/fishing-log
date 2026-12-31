@@ -1,9 +1,10 @@
-import { db, historyDate, reviewText, validateHistoricalTrip, validateArchivedReview, validateReviewJson,
+import { db, historyDate, reviewText, validateHistoricalTrip, validateArchivedReview, validateReviewJson, tripExpenseTotal,
   type HistoricalTrip, type ArchivedReview, type ReviewJson, type FishingTrip } from '../db/database'
 
 type Facility = { id: string; name: string; aliases?: string[] }
-export interface HistoryPackage { trips: HistoricalTrip[]; reviews: ArchivedReview[] }
-export interface HistoryPreviewRow { trip: HistoricalTrip; status: 'new' | 'existing' | 'conflict'; unresolved: boolean; reason?: string }
+type ImportedHistoricalTrip = Extract<HistoricalTrip, { entryKind?: undefined }>
+export interface HistoryPackage { trips: ImportedHistoricalTrip[]; reviews: ArchivedReview[] }
+export interface HistoryPreviewRow { trip: ImportedHistoricalTrip; status: 'new' | 'existing' | 'conflict'; unresolved: boolean; reason?: string }
 export interface ReviewPreviewRow { review: ArchivedReview; status: 'new' | 'existing' | 'conflict' }
 export interface HistoryPreview { rows: HistoryPreviewRow[]; reviews: ReviewPreviewRow[]; signature: string }
 const object = (v: unknown): Record<string, unknown> => {
@@ -11,10 +12,12 @@ const object = (v: unknown): Record<string, unknown> => {
   return v as Record<string, unknown>
 }
 export const normalizeFacilityName = (s: string) => s.normalize('NFKC').replace(/[\s・･]/g,'').toLocaleLowerCase('ja-JP')
-export function resolveHistoryFacility(t: { facilityId?: string; facilityIdCandidate?: string | null; fishingAreaName: string }, facilities: Facility[]): string | undefined {
+export function resolveHistoryFacility(t: { facilityId?: string; facilityIdCandidate?: string | null; fishingAreaName?: string }, facilities: Facility[]): string | undefined {
   const candidate = t.facilityId ?? t.facilityIdCandidate
   if (candidate && facilities.some(f=>f.id===candidate)) return candidate
-  const matches = facilities.filter(f=>[f.name,...(f.aliases??[])].some(n=>normalizeFacilityName(n)===normalizeFacilityName(t.fishingAreaName)))
+  if (!t.fishingAreaName) return undefined
+  const name = normalizeFacilityName(t.fishingAreaName)
+  const matches = facilities.filter(f=>[f.name,...(f.aliases??[])].some(n=>normalizeFacilityName(n)===name))
   return matches.length === 1 ? matches[0]!.id : undefined
 }
 function originalReview(value: unknown): ArchivedReview {
@@ -37,14 +40,20 @@ function originalReview(value: unknown): ArchivedReview {
   }
   validateArchivedReview(review); return review
 }
+function validateImportedTrip(value: unknown): asserts value is ImportedHistoricalTrip {
+  validateHistoricalTrip(value)
+  if (value.entryKind === 'manual' || value.importBatchId !== undefined || value.facilityId !== undefined) {
+    throw new Error('専用インポートに手入力の釣行・内部IDは指定できません。')
+  }
+}
+
 export function validateHistoryPackage(value: unknown): HistoryPackage {
   const p = object(value)
-  let trips: HistoricalTrip[], reviews: ArchivedReview[]
+  let trips: ImportedHistoricalTrip[], reviews: ArchivedReview[]
   if (p.format === 'areavision-historical-review-import' && p.version === 1) {
     if (!Array.isArray(p.historicalTrips) || p.historicalTrips.length > 10000) throw new Error('historicalTrips配列が必要です。')
-    trips = p.historicalTrips.map(t=>{ validateHistoricalTrip(t); return structuredClone(t) })
     // Internal provenance and resolved links are assigned by this app, never trusted from import files.
-    if (trips.some(t=>t.importBatchId !== undefined || t.facilityId !== undefined)) throw new Error('専用インポートに内部IDは指定できません。')
+    trips = p.historicalTrips.map(t=>{ validateImportedTrip(t); return structuredClone(t) })
     reviews = p.review === undefined ? [] : [originalReview(p.review)]
     const v = object(p.validation)
     if (!Number.isSafeInteger(v.historicalTripCount) || !Number.isSafeInteger(v.historicalCatchTotal) || v.historicalTripCount !== trips.length ||
@@ -59,7 +68,7 @@ export function validateHistoryPackage(value: unknown): HistoryPackage {
   return {trips,reviews}
 }
 function tripContent(t: HistoricalTrip) {
-  return JSON.stringify([t.externalId,t.fishingDate,t.fishingStyle,t.fishingAreaName,t.catchCount,t.source,t.recordGranularity])
+  return JSON.stringify([t.externalId,t.fishingDate,t.fishingStyle,t.fishingAreaName,t.catchCount,t.source,t.recordGranularity,t.entryKind])
 }
 function canonicalJson(value: unknown): string {
   if (Array.isArray(value)) return '['+value.map(canonicalJson).join(',')+']'
@@ -76,14 +85,21 @@ function containsReviewHistory(existing: ArchivedReview, incoming: ArchivedRevie
 }
 function buildPreview(input: HistoryPackage, old: HistoricalTrip[], detail: FishingTrip[], reviews: ArchivedReview[], facilities: Facility[]): HistoryPreview {
   const prepared = input.trips.map(t=>{const facilityId=resolveHistoryFacility(t,facilities);return {...t,...(facilityId?{facilityId}:{})}})
-  const key = (t: { fishingDate: string; fishingStyle?: string; facilityId?: string; facilityIdCandidate?: string | null; fishingAreaName: string }) =>
-    JSON.stringify([t.fishingDate,t.fishingStyle,resolveHistoryFacility(t,facilities) ?? 'name:'+normalizeFacilityName(t.fishingAreaName)])
+  const location = (t: HistoricalTrip | FishingTrip) => resolveHistoryFacility(t, facilities) ??
+    (t.fishingAreaName ? 'name:'+normalizeFacilityName(t.fishingAreaName) : undefined)
+  const possiblySameTrip = (existing: HistoricalTrip | FishingTrip, incoming: HistoricalTrip) => {
+    if (existing.fishingDate !== incoming.fishingDate) return false
+    const manual = 'entryKind' in existing && existing.entryKind === 'manual'
+    const existingLocation = location(existing)
+    return (existing.fishingStyle === incoming.fishingStyle || manual && existing.fishingStyle === undefined) &&
+      (existingLocation === location(incoming) || manual && existingLocation === undefined)
+  }
   const rows = prepared.map((trip,i): HistoryPreviewRow => {
     const existing=old.find(t=>t.externalId===trip.externalId)
     const unresolved=!trip.facilityId
     if(existing) return {trip,status:tripContent(existing)===tripContent(trip)?'existing':'conflict',unresolved,reason:'同じ外部ID。既存記録は上書きしません。'}
-    const collision=[...old,...detail,...prepared.filter((_,j)=>j!==i)].some(t=>key(t)===key(trip))
-    return {trip,status:collision?'conflict':'new',unresolved,reason:collision?'日付・施設・釣り種が一致。同じ日の別釣行なら明示して追加できます。':undefined}
+    const collision=[...old,...detail,...prepared.filter((_,j)=>j!==i)].some(t=>possiblySameTrip(t,trip))
+    return {trip,status:collision?'conflict':'new',unresolved,reason:collision?'同日の重複候補があります。施設・釣り種が不明な手入力の釣行も照合します。別釣行なら明示して追加できます。':undefined}
   })
   const reviewRows=input.reviews.map((review): ReviewPreviewRow=>{
     const existing=reviews.find(r=>r.reviewId===review.reviewId)
@@ -107,7 +123,7 @@ export async function previewHistory(input: HistoryPackage) {
 export interface ImportDecisions { trips: Record<string,'skip'|'separate'>; reviews: Record<string,'skip'|'revision'> }
 export async function applyHistory(input: HistoryPackage, preview: HistoryPreview, decisions: ImportDecisions) {
   // Revalidate a caller-supplied plan; neither UI state nor a stale preview is trusted.
-  input.trips.forEach(validateHistoricalTrip); input.reviews.forEach(validateArchivedReview)
+  input.trips.forEach(validateImportedTrip); input.reviews.forEach(validateArchivedReview)
   if(new Set(input.trips.map(t=>t.externalId)).size!==input.trips.length || new Set(input.reviews.map(r=>r.reviewId)).size!==input.reviews.length) throw new Error('IDが重複しています。')
   return db.transaction('rw',tables(),async()=>{
     const current=await readPreview(input)
@@ -142,12 +158,36 @@ export async function applyHistory(input: HistoryPackage, preview: HistoryPrevie
     return batch
   })
 }
-export async function undoHistoryBatch(id: string) {
-  return db.transaction('rw',db.historicalTrips,db.archivedReviews,db.historyImportBatches,async()=>{
+async function readBatchExpenses(id: string) {
+  const trips = await db.historicalTrips.where('importBatchId').equals(id).sortBy('externalId')
+  const expenses = await db.tripExpenses.bulkGet(trips.map(trip => ['summary', trip.externalId]))
+  return trips.flatMap((trip, index) => {
+    const expense = expenses[index]
+    return expense ? [{ id: trip.externalId, date: trip.fishingDate, name: trip.fishingAreaName, expense }] : []
+  })
+}
+
+export async function previewHistoryBatchUndo(id: string) {
+  return db.transaction('r', db.historicalTrips, db.tripExpenses, async () => {
+    const rows = await readBatchExpenses(id)
+    return {
+      expenses: rows.map(row => ({ date: row.date, name: row.name, amountYen: tripExpenseTotal(row.expense) })),
+      expenseSignature: JSON.stringify(rows),
+    }
+  })
+}
+
+export async function undoHistoryBatch(id: string, expectedExpenses?: string) {
+  return db.transaction('rw',db.historicalTrips,db.archivedReviews,db.historyImportBatches,db.tripExpenses,async()=>{
     const batch=await db.historyImportBatches.get(id)
     if(!batch)throw new Error('移行履歴が見つかりません。')
     const reviews=await db.archivedReviews.where('importBatchId').equals(id).toArray()
     if(reviews.some(r=>r.annotations.length||r.revisions.length))throw new Error('追記・履歴のあるレビューがあります。バックアップしてから確認してください。')
+    const expenses = await readBatchExpenses(id)
+    if (JSON.stringify(expenses) !== (expectedExpenses ?? '[]')) {
+      throw new Error('取消対象の釣行費用を確認し直してください。')
+    }
+    await db.tripExpenses.bulkDelete(expenses.map(row => ['summary', row.id]))
     await db.historicalTrips.where('importBatchId').equals(id).delete()
     await db.archivedReviews.where('importBatchId').equals(id).delete()
     await db.historyImportBatches.delete(id)

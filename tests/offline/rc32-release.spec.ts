@@ -24,7 +24,7 @@ async function state(page: Page) {
   })
 }
 
-test('RC32辞書編集中はPWA更新を延期し、更新と圏外再起動で全22テーブルを保持する', async ({}, info) => {
+test('RC32辞書編集中はPWA更新を延期し、更新と圏外再起動で既存ストアを保持する', async ({}, info) => {
   await fetch(`${origin}/__test/version?v=A`, { method: 'POST' })
   const profile = await mkdtemp(join(tmpdir(), 'fishing-rc32-release-')), mobile = info.project.name.includes('mobile')
   const launch = (offline = false) => chromium.launchPersistentContext(profile, { offline, serviceWorkers: 'allow',
@@ -52,6 +52,11 @@ test('RC32辞書編集中はPWA更新を延期し、更新と圏外再起動で�
     await expect(editor.getByRole('button', { name: 'ブルー', exact: true })).toHaveAttribute('aria-pressed', 'true')
     expect(await state(page)).toEqual(original)
     await dictionary.getByRole('button', { name: '代表配色を保存', exact: true }).click()
+    await expect(dictionary.locator(':scope > [role="status"]')).toContainText('代表配色を保存しました')
+    const saved = await state(page)
+    expect(saved.lureVisualProfiles).toEqual([expect.objectContaining({
+      variantId: 386, origin: 'user', confirmed: true,
+    })])
     await expect(dictionary.locator('article[data-variant-id="386"]')).toContainText('手動編集・確認済み')
     await dictionary.getByRole('button', { name: '辞書を閉じる', exact: true }).click()
     const beforeUpdate = await state(page)

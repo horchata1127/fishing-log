@@ -7,10 +7,13 @@ export const tripSeason = (date: string) => ['冬','冬','春','春','春','夏'
 export function analysisTrips(detail: FishingTrip[], historical: HistoricalTrip[], catches: CatchRecord[], facilities: {id:string;name:string}[] = []): AnalysisTrip[] {
   const counts=new Map<number,number>()
   for(const c of catches) if(c.resultType!=='lost')counts.set(c.tripId,(counts.get(c.tripId)??0)+1)
-  const facility=(t:{facilityId?:string;fishingAreaName:string})=>({facility:facilities.find(f=>f.id===t.facilityId)?.name??t.fishingAreaName,facilityKey:t.facilityId??'name:'+t.fishingAreaName.normalize('NFKC').replace(/[\s・･]/g,'').toLocaleLowerCase('ja-JP')})
+  const facility = (t: { facilityId?: string; fishingAreaName?: string }) => ({
+    facility: facilities.find(f => f.id === t.facilityId)?.name ?? t.fishingAreaName ?? '未設定',
+    facilityKey: t.facilityId ?? (t.fishingAreaName ? 'name:' + t.fishingAreaName.normalize('NFKC').replace(/[\s・･]/g, '').toLocaleLowerCase('ja-JP') : 'unknown'),
+  })
   return [
     ...detail.map(t=>({key:'detail:'+t.id,date:t.fishingDate,...facility(t),style:t.fishingStyle??'UNKNOWN',count:counts.get(t.id!)??0,granularity:'detail' as const,detailId:t.id})),
-    ...historical.map(t=>({key:'summary:'+t.externalId,date:t.fishingDate,...facility(t),style:t.fishingStyle,count:t.catchCount,granularity:'summary' as const,externalId:t.externalId})),
+    ...historical.map(t=>({key:'summary:'+t.externalId,date:t.fishingDate,...facility(t),style:t.fishingStyle??'UNKNOWN',count:t.catchCount,granularity:'summary' as const,externalId:t.externalId})),
   ].sort((a,b)=>b.date.localeCompare(a.date)||a.key.localeCompare(b.key))
 }
 export function annualStats(rows: AnalysisTrip[]) {

@@ -31,6 +31,7 @@ import { loadLureChoices, deleteCatch, updateCatch, registerCatch, registerSameA
 import {
   db,
   historyTableNames,
+  ledgerTableNames,
   databaseConnection,
   subscribeDatabaseConnection,
   isCatch,
@@ -160,7 +161,7 @@ async function restoreData(event: Event) {
   }
 
   const ok = confirm(
-    'バックアップから復元すると、現在の釣行・釣果・ルアー・魚種・タックルなどの記録は置き換わるで。\n旧釣行・反省会・移行履歴も置き換わるで。これらを含まない旧形式を復元すると、現在の旧釣行・反省会は引き継がへん。\n気象地点・気象データ・取得履歴も置き換わるで。旧形式に気象データがない場合、現在の気象データは引き継がへん。\n端末に追加した施設・エリアは残して、バックアップに含まれる施設・エリアを追加するで。\n同じ施設・エリアIDで内容が違う場合は、何も変更せず復元を中止するで。公式マスターは古い状態には戻さへん。\nほんまに復元する？'
+    'バックアップから復元すると、現在の釣行・釣果・ルアー・魚種・タックルなどの記録は置き換わるで。\n旧釣行・反省会・移行履歴、気象地点・気象データ・取得履歴も置き換わるで。旧形式に含まれない記録は消去されるで。\n釣行費用・釣具購入・年度予算・予算変更履歴も置き換わるで。元帳を含まない旧形式では、現在の元帳がすべて消去されるで。\n現在のデータを保存するには、キャンセルしてホームの「データをバックアップ」を使ってな。写真のバックアップは写真管理から別に行えるで。\n端末に追加した施設・エリアは残して、バックアップに含まれる施設・エリアを追加するで。\n同じ施設・エリアIDで内容が違う場合は、何も変更せず復元を中止するで。公式マスターは古い状態には戻さへん。\nほんまに復元する？'
   )
 
   if (!ok) {
@@ -640,7 +641,7 @@ function goHome() {
 
 async function deleteAllData() {
   const ok = confirm(
-    '開発用データを全部削除するで。\n釣行・釣果・マイルアー・タックル・魚種も全部消えるで。\nほんまに削除する？'
+    '開発用データを全部削除するで。\n釣行・釣果・マイルアー・タックル・魚種・釣行費用・釣具購入・予算設定と変更履歴も全部消えるで。\nほんまに削除する？'
   )
 
   if (!ok) {
@@ -668,6 +669,7 @@ async function deleteAllData() {
       db.fishSpecies,
       ...photoTableNames.map(name => db.table(name)),
       ...historyTableNames.map(name => db.table(name)),
+      ...ledgerTableNames.map(name => db.table(name)),
     ],
     async () => {
       await db.catches.clear()
@@ -688,6 +690,7 @@ async function deleteAllData() {
       await db.trips.clear()
       for (const name of photoTableNames) await db.table(name).clear()
       for (const name of historyTableNames) await db.table(name).clear()
+      for (const name of ledgerTableNames) await db.table(name).clear()
     }
   )
 

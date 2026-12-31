@@ -3,7 +3,7 @@ import { computed, onUnmounted, ref, shallowRef } from 'vue'
 import { liveQuery } from 'dexie'
 import { db, type FishingTrip, type HistoricalTrip, type CatchRecord, type ArchivedReview, type HistoryImportBatch, type ReviewJson } from '../db/database'
 import { analysisTrips, annualStats, groupAnalysis, tripSeason, detailedAnalysis, type AnalysisTrip } from '../utils/annualAnalysis'
-import { validateHistoryPackage, previewHistory, applyHistory, undoHistoryBatch, annotateReview, linkHistoryFacility, reviewHtml, downloadHistoryFile,
+import { validateHistoryPackage, previewHistory, applyHistory, previewHistoryBatchUndo, undoHistoryBatch, annotateReview, linkHistoryFacility, reviewHtml, downloadHistoryFile,
   type HistoryPackage, type HistoryPreview, type ImportDecisions } from '../utils/historyImport'
 import ReviewValue from './ReviewValue.vue'
 
@@ -38,7 +38,16 @@ async function selectFile(event:Event){const input=event.target as HTMLInputElem
   packageInput.value=validateHistoryPackage(JSON.parse(await file.text()));preview.value=await previewHistory(packageInput.value)
 })}
 async function confirmImport(){await run(async()=>{if(!packageInput.value||!preview.value||!acknowledged.value||unresolvedDecisions.value)return;const result=await applyHistory(packageInput.value,preview.value,decisions.value);notice.value=`取り込み完了：旧釣行${result.externalIds.length}件・新規レビュー${result.reviewIds.length}件。既存の詳細記録は保持しました。`;preview.value=undefined;packageInput.value=undefined})}
-async function undo(id:string){if(!confirm('この移行で追加した旧釣行とレビューを取り消しますか？ 先にバックアップを保存してください。'))return;await run(async()=>{await undoHistoryBatch(id);notice.value='移行を取り消しました。'})}
+async function undo(id: string) {
+  await run(async () => {
+    const { expenses, expenseSignature } = await previewHistoryBatchUndo(id)
+    const expenseNotice = expenses.length ? '\n次の釣行費用も削除します。\n' +
+      expenses.map(row => `${row.date} ${row.name ?? '施設未設定'} ${row.amountYen.toLocaleString('ja-JP')}円`).join('\n') : ''
+    if (!confirm('この移行で追加した旧釣行とレビューを取り消しますか？ 先にバックアップを保存してください。' + expenseNotice)) return
+    await undoHistoryBatch(id, expenseSignature)
+    notice.value = '移行を取り消しました。'
+  })
+}
 async function link(event:Event,id:string){const value=(event.target as HTMLSelectElement).value;await run(async()=>{await linkHistoryFacility(id,value||undefined);notice.value='元の施設名を保持して紐付けを更新しました。'})}
 function open(t:AnalysisTrip){const trip=trips.value.find(v=>v.id===t.detailId);if(trip)emit('openTrip',trip)}
 const selectedReviewId=ref(''),annotation=ref('')
