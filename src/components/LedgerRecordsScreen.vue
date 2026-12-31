@@ -151,8 +151,17 @@ async function remove(row: GearPurchaseEvent | ManualSummaryTrip) {
     </form>
 
     <template v-else>
-      <button type="button" class="primary-button" :disabled="busy" @click="openForm()">{{ mode === 'gear' ? '釣具購入を登録' : '集計形式で登録' }}</button>
-      <button v-if="mode === 'summary'" type="button" class="secondary-button" :disabled="busy" @click="emit('detail')">詳細形式で登録</button>
+      <button v-if="mode === 'gear'" type="button" class="primary-button" :disabled="busy" @click="openForm()">釣具購入を登録</button>
+      <div v-else class="retrospective-options">
+        <div>
+          <button type="button" class="primary-button" :disabled="busy" aria-describedby="summary-format-note" @click="openForm()">集計形式で登録</button>
+          <p id="summary-format-note">釣行日と総釣果数を記録します。時刻や個別釣果が不明でも登録できます。</p>
+        </div>
+        <div>
+          <button type="button" class="secondary-button" :disabled="busy" aria-describedby="detail-format-note" @click="emit('detail')">詳細形式で登録</button>
+          <p id="detail-format-note">実際の開始・終了日時や個別釣果を記録します。</p>
+        </div>
+      </div>
       <section v-if="mode === 'gear'" aria-label="購入履歴">
         <article v-for="row in purchases" :key="row.id" class="card ledger-row">
           <h2>{{ row.purchaseDate }} ・ {{ row.amountYen.toLocaleString('ja-JP') }}円</h2>
@@ -179,6 +188,8 @@ async function remove(row: GearPurchaseEvent | ManualSummaryTrip) {
 <style scoped>
 .form-card { border:0; padding:0; margin:0 0 12px; display:grid; gap:10px; min-width:0; }
 .ledger-form-ui > h1 { margin:12px 0 18px; font-size:26px; }
+.retrospective-options { display: grid; gap: 12px; }
+.retrospective-options p { color: var(--text-muted); font-size: .875rem; }
 .ledger-row { margin:12px 0; overflow-wrap:anywhere; }
 .ledger-row h2 { margin:0; font-size:1rem; }
 .ledger-row button { margin:8px 8px 0 0; }
