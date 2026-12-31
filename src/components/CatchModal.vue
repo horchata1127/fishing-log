@@ -17,6 +17,8 @@ const props = defineProps<{
   lostDistance?: LostDistance;
   caughtAt: Date;
   editing?: boolean;
+  retrospective?: boolean;
+  retrospectiveDateTime?: string;
   memo?: string;
   hasPreviousCatch: boolean;
   previousModel?: { id: number; name: string };
@@ -46,6 +48,7 @@ const emit = defineEmits<{
   'update:resultType': [value: 'catch' | 'lost'];
   'update:lostDistance': [value: LostDistance];
   'update:caughtAt': [value: Date];
+  'update:retrospectiveDateTime': [value: string];
   'update:memo': [value: string];
   cancel: [];
   save: [];
@@ -202,7 +205,7 @@ function chooseDictionary(lure: LureOption) {
         </div>
         <p v-if="!lostDistance" role="status">バラシの距離を選択してください。</p>
       </fieldset>
-      <div class="caught-time">
+      <div v-if="!retrospective" class="caught-time">
         <span>釣れた時刻</span>
 
         <strong>
@@ -218,6 +221,10 @@ function chooseDictionary(lure: LureOption) {
 
       <label v-if="editing" class="catch-field"><span>釣果日時</span>
         <input type="datetime-local" step="1" aria-label="釣果日時" :value="localDateTime(caughtAt)" @input="emit('update:caughtAt', new Date(($event.target as HTMLInputElement).value))" />
+      </label>
+      <label v-if="retrospective" class="catch-field"><span>釣果日時（日本時間）</span>
+        <input type="datetime-local" :value="retrospectiveDateTime"
+          @input="emit('update:retrospectiveDateTime', ($event.target as HTMLInputElement).value)" />
       </label>
       <slot name="location" />
       <slot name="weather" />

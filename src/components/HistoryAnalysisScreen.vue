@@ -7,7 +7,7 @@ import { validateHistoryPackage, previewHistory, applyHistory, previewHistoryBat
   type HistoryPackage, type HistoryPreview, type ImportDecisions } from '../utils/historyImport'
 import ReviewValue from './ReviewValue.vue'
 
-const emit = defineEmits<{ back: []; openTrip: [trip: FishingTrip] }>()
+const emit = defineEmits<{ back: []; openTrip: [trip: FishingTrip]; expense: [externalId: string] }>()
 const tab=ref<'analysis'|'trips'|'import'|'reviews'>('analysis'),busy=ref(false),error=ref(''),notice=ref('')
 const trips=ref<FishingTrip[]>([]),old=ref<HistoricalTrip[]>([]),catches=ref<CatchRecord[]>([]),reviews=shallowRef<ArchivedReview[]>([]),batches=ref<HistoryImportBatch[]>([]),facilities=ref<{id:string;name:string}[]>([])
 const subscription=liveQuery(async()=>db.transaction('r',[db.trips,db.historicalTrips,db.catches,db.archivedReviews,db.historyImportBatches,db.facilities],async()=>({
@@ -94,6 +94,7 @@ function exportReview(type:'json'|'html'){const r=selectedReview.value;if(!r)ret
     <template v-else-if="tab==='trips'">
       <p v-if="!filtered.length">対象の釣行はありません。</p>
       <article v-for="t in filtered" :key="t.key" class="trip-card" :data-history-key="t.key"><strong>{{ t.date }} / {{ t.facility }}</strong><p>{{ styleName(t.style) }} / {{ t.count }}匹 / {{ t.granularity==='summary'?'集計記録：詳細不明':'詳細記録' }}</p>
+        <button v-if="t.externalId" type="button" class="back-button" :disabled="busy" @click="emit('expense', t.externalId)">釣行費用</button>
         <template v-if="t.granularity==='summary'"><p class="hint">時刻・時間・バラシ・魚種・サイズ・ルアー・タックル・天候は不明です。元の施設名：{{ old.find(o=>o.externalId===t.externalId)?.fishingAreaName }}</p><label>施設を紐付け<select :value="old.find(o=>o.externalId===t.externalId)?.facilityId??''" :disabled="busy" @change="link($event,t.externalId!)"><option value="">未解決（元の名称を保持）</option><option v-for="f in facilities" :key="f.id" :value="f.id">{{ f.name }}</option></select></label></template>
         <button v-else @click="open(t)">釣行詳細を開く</button>
       </article>

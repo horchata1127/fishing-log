@@ -37,6 +37,8 @@ const emit = defineEmits<{
   editFacility: []
   home: []
   addCatch: []
+  addRetrospectiveCatch: []
+  expense: []
   editCatch: [record: CatchRecord]
   linkColor: [record: CatchRecord]
   deleteCatch: [record: CatchRecord]
@@ -165,6 +167,8 @@ function fishingStyleName(style: FishingStyle) {
   </section>
 
   <button v-if="trip.endedAt" type="button" class="back-button" :disabled="locationBusy" @click="emit('editInformation')">釣行情報を編集</button>
+  <button type="button" class="back-button" :disabled="locationBusy" @click="emit('expense')">釣行費用</button>
+  <button v-if="trip.endedAt" type="button" class="back-button" :disabled="locationBusy" @click="emit('addRetrospectiveCatch')">釣果を事後登録</button>
   <p v-if="trip.weather">天気：{{ trip.weather }}</p>
   <slot name="location" />
   <section class="card position-actions" aria-label="釣り座・エリアマップ">

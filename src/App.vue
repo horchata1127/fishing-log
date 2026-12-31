@@ -7,7 +7,7 @@ import AreaMapManager from './components/AreaMapManager.vue'
 import FacilityPicker from './components/FacilityPicker.vue'
 import { changeCurrentZone, loadLocationChoices, type CatchLocationSelection } from './utils/tripLocations'
 import { offline } from './pwa'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import { initializeFacilityRelease } from './utils/facilityRelease'
 import CatchModal from './components/CatchModal.vue'
 import VisualDictionaryPanel from './components/VisualDictionaryPanel.vue'
@@ -20,18 +20,24 @@ import TackleManagementScreen from './components/TackleManagementScreen.vue'
 import TripTackleSelector from './components/TripTackleSelector.vue'
 import FishSpeciesScreen from './components/FishSpeciesScreen.vue'
 import HistoryAnalysisScreen from './components/HistoryAnalysisScreen.vue'
+import LedgerRecordsScreen from './components/LedgerRecordsScreen.vue'
+import TripExpenseEditor from './components/TripExpenseEditor.vue'
+import { parseEventDateTime } from './utils/tripEvents'
+import { createRetrospectiveTrip, sameDayTrips, validateActualDay } from './utils/ledgerRecords'
 import TripDeleteDialog from './components/TripDeleteDialog.vue'
 import { getTripDeletionSummary, deleteFishingTrip, type TripDeletionSummary } from './utils/tripDeletion'
 import { loadFishChoices, defaultFishSpeciesId } from './utils/fishSpecies'
 import { availableTackleSets, createTrip, updateTripTackles, suggestTackleSetId } from './utils/tackleManagement'
 import { exportBackup, importBackup } from './utils/backup'
 import { photoTableNames } from './utils/lurePhotos'
-import { loadLureChoices, deleteCatch, updateCatch, registerCatch, registerSameAsPrevious,
+import { loadLureChoices, deleteCatch, updateCatch, registerCatch, registerRetrospectiveCatch, registerSameAsPrevious,
   type LureOption, type LureSelection, type RecentLure } from './utils/catchRegistration'
 import {
   db,
   historyTableNames,
   ledgerTableNames,
+  jstDay,
+  type TripExpenseKey,
   databaseConnection,
   subscribeDatabaseConnection,
   isCatch,
@@ -47,7 +53,11 @@ import {
   type VisualColorSnapshot,
 } from './db/database'
 
-type Screen = 'home' | 'new-trip' | 'fishing' | 'my-lures' | 'tackles' | 'fish-species' | 'lure-master' | 'history-analysis'
+type Screen = 'home' | 'new-trip' | 'fishing' | 'my-lures' | 'tackles' | 'fish-species' | 'lure-master' | 'history-analysis' | 'ledger-gear' | 'ledger-summary'
+const expenseTrip = ref<TripExpenseKey>()
+const retrospectiveTrip = ref(false), retrospectiveCatch = ref(false)
+const actualStart = ref(''), actualEnd = ref(''), actualCatchTime = ref('')
+const retrospectiveCandidates = shallowRef<Awaited<ReturnType<typeof sameDayTrips>>>()
 const homeMapManagerOpen = ref(false)
 const connectionState = ref(databaseConnection.state)
 const unsubscribeConnection = subscribeDatabaseConnection(state => { connectionState.value = state })
@@ -358,10 +368,13 @@ async function loadMyLureOptions() {
   previousLureModel.value = options.previousModel
 }
 
-async function openNewTrip() {
+async function openNewTrip(retrospective = false) {
+  retrospectiveTrip.value = retrospective
+  retrospectiveCandidates.value = undefined
+  actualStart.value = ''; actualEnd.value = ''
   newTripFacilityId.value = undefined; newTripZoneId.value = undefined
   newTripArea.value = ''
-  newTripDate.value = localCalendarDate()
+  newTripDate.value = retrospective ? jstDay(new Date()) : localCalendarDate()
   newTripStyle.value = 'AREA_TROUT'
   newTripWeather.value = ''
   tripSetSelection.value = []
@@ -371,7 +384,7 @@ async function openNewTrip() {
   } catch (error) { alert(error instanceof Error ? error.message : String(error)) }
 }
 
-async function startTrip() {
+async function startTrip(confirmedSeparate = false) {
   if (savingTrip.value || locationBusy.value) return
   if (!newTripFacilityId.value && !newTripArea.value.trim()) {
     alert('釣り場を入力してな！')
@@ -395,7 +408,19 @@ async function startTrip() {
       const selected = await loadLocationChoices(trip.facilityId)
       trip.fishingAreaName = selected.facility!.name
     }
-    const id = await createTrip(trip)
+    let reviewedCandidates: string | undefined
+    if (retrospectiveTrip.value) {
+      trip.startedAt = parseEventDateTime(actualStart.value)
+      trip.endedAt = parseEventDateTime(actualEnd.value)
+      validateActualDay(trip.fishingDate)
+      const candidates = await sameDayTrips(trip.fishingDate)
+      reviewedCandidates = JSON.stringify(candidates)
+      if (candidates.length && (!confirmedSeparate || reviewedCandidates !== JSON.stringify(retrospectiveCandidates.value))) {
+        retrospectiveCandidates.value = candidates
+        return
+      }
+    }
+    const id = retrospectiveTrip.value ? await createRetrospectiveTrip(trip, reviewedCandidates) : await createTrip(trip)
     currentTrip.value = { ...trip, id }
     catches.value = []
     tripEvents.value = []
@@ -444,6 +469,7 @@ async function openTrip(trip: FishingTrip) {
 
 async function editCatch(record: CatchRecord) {
   if (savingCatch.value || showCatchForm.value || locationBusy.value || !currentTrip.value?.id) return
+  retrospectiveCatch.value = false
   try {
     await loadMyLureOptions()
     fishChoices.value = await loadFishChoices()
@@ -481,8 +507,10 @@ async function editCatch(record: CatchRecord) {
   } catch (error) { alert(error instanceof Error ? error.message : String(error)) }
 }
 
-async function addCatch() {
+async function addCatch(retrospective = false) {
   if (savingCatch.value || showCatchForm.value || locationBusy.value || savingLocation.value) return
+  retrospectiveCatch.value = retrospective
+  actualCatchTime.value = ''
   /*
    * 「釣れた！」を押した瞬間に時刻を確保。
    * 入力に時間がかかっても、この時刻は変わらない。
@@ -494,7 +522,7 @@ async function addCatch() {
   catchObservation.value = undefined
   catchVisualSnapshot.value = null
   catchVisualDirty.value = false
-  pendingCaughtAt.value = new Date()
+  pendingCaughtAt.value = retrospective ? new Date(NaN) : new Date()
 
   catchSelection.value = null
   catchLureName.value = ''
@@ -506,7 +534,7 @@ async function addCatch() {
 
   try {
     const trip = currentTrip.value?.id ? await db.trips.get(currentTrip.value.id) : undefined
-    if (!trip || trip.endedAt) throw new Error('釣行が存在しないか終了しています。')
+    if (!trip || !!trip.endedAt !== retrospective) throw new Error('現在の釣行状態ではこの操作を行えません。')
     await loadLocationChoices(trip.facilityId, trip.currentZoneId)
     currentTrip.value = trip
     catchZoneId.value = trip.currentZoneId
@@ -514,7 +542,7 @@ async function addCatch() {
     catchLocation.value = { expectedFacilityId: trip.facilityId, expectedCurrentZoneId: trip.currentZoneId, zoneId: trip.currentZoneId }
     await loadMyLureOptions()
     fishChoices.value = await loadFishChoices()
-    catchFishSpeciesId.value = trip.fishingStyle === 'AREA_TROUT' ? defaultFishSpeciesId(fishChoices.value) : undefined
+    catchFishSpeciesId.value = !retrospective && trip.fishingStyle === 'AREA_TROUT' ? defaultFishSpeciesId(fishChoices.value) : undefined
     catchFishSize.value = ''
     catchTackleOptions.value = await availableTackleSets(currentTrip.value ?? undefined)
     catchTackleSetId.value = suggestTackleSetId(catches.value, catchTackleOptions.value)
@@ -552,7 +580,7 @@ async function commitCatch(sameAsPrevious: boolean) {
       const selection = catchSelection.value?.kind === 'manual' || !catchSelection.value
         ? { kind: 'manual' as const, lureName: catchLureName.value, lureColor: catchLureColor.value }
         : catchSelection.value
-      const input = { weatherObservation: catchObservation.value ? JSON.parse(JSON.stringify(catchObservation.value)) as WeatherObservation : undefined, resultType: catchResultType.value, lostDistance: catchResultType.value === "lost" ? catchLostDistance.value : undefined, tripId: currentTrip.value.id, caughtAt: pendingCaughtAt.value,
+      const input = { weatherObservation: catchObservation.value ? JSON.parse(JSON.stringify(catchObservation.value)) as WeatherObservation : undefined, resultType: catchResultType.value, lostDistance: catchResultType.value === "lost" ? catchLostDistance.value : undefined, tripId: currentTrip.value.id, caughtAt: retrospectiveCatch.value ? parseEventDateTime(actualCatchTime.value) : pendingCaughtAt.value,
         ...(catchVisualDirty.value ? { visualColorSnapshot: catchVisualSnapshot.value ? JSON.parse(JSON.stringify(catchVisualSnapshot.value)) as VisualColorSnapshot : null } : {}),
         location: editingCatch.value && (!catchAreaChanged.value || (catchZoneId.value === editingCatch.value.zoneId && !(catchZoneId.value === undefined && editingCatch.value.locationSnapshot?.zoneName))) ? undefined : catchLocation.value ? { ...catchLocation.value, zoneId: catchZoneId.value } : undefined,
         tackleSetId: catchTackleSetId.value,
@@ -568,7 +596,8 @@ async function commitCatch(sameAsPrevious: boolean) {
           retrieveSpeed: catchRetrieveSpeed.value === (editingCatch.value.retrieveSpeed ?? '') ? editingCatch.value.retrieveSpeed : input.retrieveSpeed,
           memo: catchMemo.value === (editingCatch.value.memo ?? '') ? editingCatch.value.memo : input.memo,
         }, catchSelection.value ? selection : undefined, editingCatch.value)
-      } else await registerCatch(input, selection)
+      } else if (retrospectiveCatch.value) await registerRetrospectiveCatch(input, selection)
+      else await registerCatch(input, selection)
     }
   } catch (error) {
     alert(error instanceof Error ? error.message : '釣果の保存に失敗しました。')
@@ -737,7 +766,7 @@ async function tripInformationSaved(trip: FishingTrip) {
   <p v-if="facilityReleaseError" role="alert">{{ facilityReleaseError }}</p>
   <p v-if="restoringData" role="status">バックアップを復元しています…</p>
   <main class="app" :inert="initializingFacilityRelease || restoringData || offline.updating" :aria-busy="initializingFacilityRelease || restoringData || offline.updating">
-    <OfflineStatus :safe="!initializingFacilityRelease && (screen === 'home' || screen === 'lure-master') && !homeMapManagerOpen && !dictionaryOpen && !editingTripFacility && !editingTripInformation && !locationBusy && !savingLocation && !backingUp && !catalogPanel?.busy && !catalogPanel?.preview && !restoringData && !savingTrip && !savingCatch && !preparingTripDeletion && !deletingTrip && !tripDeletionSummary && !showCatchForm && !editingTripTackles" />
+    <OfflineStatus :safe="!initializingFacilityRelease && (screen === 'home' || screen === 'lure-master') && !expenseTrip && !homeMapManagerOpen && !dictionaryOpen && !editingTripFacility && !editingTripInformation && !locationBusy && !savingLocation && !backingUp && !catalogPanel?.busy && !catalogPanel?.preview && !restoringData && !savingTrip && !savingCatch && !preparingTripDeletion && !deletingTrip && !tripDeletionSummary && !showCatchForm && !editingTripTackles" />
     <p v-if="connectionState === 'changed'" role="alert">別の画面でデータベースが更新されたため、この画面からは保存できません。入力中の内容をメモしてから、この画面を手動で再読み込みしてください。</p>
     <p v-else-if="connectionState === 'blocked'" role="alert">別のFishing Log画面がデータベースの更新を待たせています。その画面の入力を保存して閉じてください。自動で再読み込みはしません。</p>
     <!-- ホーム -->
@@ -750,7 +779,9 @@ async function tripInformationSaved(trip: FishingTrip) {
         </div>
       </header>
 
-      <button class="primary-button" @click="openNewTrip">＋ 新しい釣行を開始</button>
+      <button class="primary-button" @click="openNewTrip()">＋ 新しい釣行を開始</button>
+      <button type="button" class="secondary-button" @click="screen = 'ledger-summary'">実施済みの釣行を登録</button>
+      <button type="button" class="secondary-button" @click="screen = 'ledger-gear'">釣具購入</button>
 
       <button class="secondary-button" @click="openMyLures">🎣 マイルアー</button>
       <button type="button" class="secondary-button" aria-label="エリアマップ管理" @click="homeMapManagerOpen = true">🗺️ エリアマップ管理</button>
@@ -807,15 +838,17 @@ async function tripInformationSaved(trip: FishingTrip) {
     <MyLuresScreen v-else-if="screen === 'my-lures'" @back="goHome" @select-lure="openLureDetail" />
     <TackleManagementScreen v-else-if="screen === 'tackles'" @back="goHome" />
     <FishSpeciesScreen v-else-if="screen === 'fish-species'" @back="goHome" />
-    <HistoryAnalysisScreen v-else-if="screen === 'history-analysis'" @back="goHome" @open-trip="openTrip" />
+    <HistoryAnalysisScreen v-else-if="screen === 'history-analysis'" @back="goHome" @open-trip="openTrip" @expense="expenseTrip = ['summary', $event]" />
+    <LedgerRecordsScreen v-else-if="screen === 'ledger-gear' || screen === 'ledger-summary'" :mode="screen === 'ledger-gear' ? 'gear' : 'summary'"
+      @back="goHome" @expense="expenseTrip = $event" @detail="openNewTrip(true)" />
 
     <!-- 新規釣行 -->
     <template v-else-if="screen === 'new-trip'">
-      <button class="back-button" :disabled="locationBusy || savingLocation" @click="goHome">← 戻る</button>
+      <button class="back-button" :disabled="savingTrip || locationBusy || savingLocation" @click="retrospectiveTrip ? screen = 'ledger-summary' : goHome()">← 戻る</button>
 
       <header class="page-header">
-        <p class="app-name">NEW FISHING TRIP</p>
-        <h1>新しい釣行</h1>
+        <p v-if="!retrospectiveTrip" class="app-name">NEW FISHING TRIP</p>
+        <h1>{{ retrospectiveTrip ? '実施済みの詳細釣行' : '新しい釣行' }}</h1>
       </header>
 
       <section class="card form-card">
@@ -823,8 +856,12 @@ async function tripInformationSaved(trip: FishingTrip) {
         <label>
           <span>釣行日</span>
 
-          <input v-model="newTripDate" type="date" />
+          <input v-model="newTripDate" type="date" @input="retrospectiveCandidates = undefined" />
         </label>
+        <template v-if="retrospectiveTrip">
+          <label>開始日時（日本時間）<input v-model="actualStart" type="datetime-local" /></label>
+          <label>終了日時（日本時間）<input v-model="actualEnd" type="datetime-local" /></label>
+        </template>
 
         <label>
           <span>釣り場</span>
@@ -862,13 +899,19 @@ async function tripInformationSaved(trip: FishingTrip) {
       </section>
 
       <TripTackleSelector v-model="tripSetSelection" :sets="availableSets" :inert="savingTrip" />
-      <button class="primary-button" :disabled="savingTrip || locationBusy" @click="startTrip">🎣 釣行開始</button>
+      <section v-if="retrospectiveCandidates?.length" class="card" aria-label="同日の釣行">
+        <p>同日の記録があります。同じ釣行なら戻り、既存の記録を開いてください。</p>
+        <ul><li v-for="row in retrospectiveCandidates" :key="row.kind + row.id">{{ row.kind }} ・ {{ row.name ?? '施設未設定' }}<span v-if="'count' in row"> ・ {{ row.count }}匹</span></li></ul>
+        <button class="primary-button" :disabled="savingTrip || locationBusy" @click="startTrip(true)">別の釣行として保存</button>
+      </section>
+      <button v-else class="primary-button" :disabled="savingTrip || locationBusy" @click="startTrip()">{{ retrospectiveTrip ? '詳細釣行を保存' : '🎣 釣行開始' }}</button>
     </template>
 
     <!-- 釣行中 -->
 
     <FishingScreen v-else-if="screen === 'fishing' && currentTrip" :trip="currentTrip" :catches="catches" :events="tripEvents" :location-busy="locationBusy || savingLocation || savingCatch || editingTripFacility || editingTripInformation" @summary-saved="currentTrip = $event" @memo-saved="currentTrip = $event" @edit-information="editingTripInformation = true" @edit-facility="editingTripFacility = true" @delete-catch="removeCatch" @home="goHome"
-      @add-catch="addCatch" @edit-catch="editCatch" @link-color="openVisualDictionary" @edit-tackles="editTripTackles" @record-event="recordTripEvent" @events-changed="loadTripEvents" @maps-changed="locationRefresh++" @end-trip="endTrip">
+      @add-catch="addCatch()" @add-retrospective-catch="addCatch(true)" @expense="currentTrip?.id && (expenseTrip = ['detail', currentTrip.id])"
+      @edit-catch="editCatch" @link-color="openVisualDictionary" @edit-tackles="editTripTackles" @record-event="recordTripEvent" @events-changed="loadTripEvents" @maps-changed="locationRefresh++" @end-trip="endTrip">
       <template #location><FacilityPicker v-if="currentTrip.facilityId" :key="locationRefresh" fixed :facility-id="currentTrip.facilityId" :trip-id="currentTrip.id"
         :zone-id="currentTrip.currentZoneId" :retained-zone-id="currentTrip.currentZoneId" zone-label="現在のエリア" :disabled="!!currentTrip.endedAt || savingLocation || showCatchForm"
         @update:zone-id="selectCurrentZone" @busy="locationBusy = $event" /></template>
@@ -895,7 +938,8 @@ async function tripInformationSaved(trip: FishingTrip) {
     <!-- 釣果入力モーダル -->
     <TripInformationEditor v-if="editingTripInformation && currentTrip" :trip="currentTrip" @saved="tripInformationSaved" @cancel="editingTripInformation = false" />
     <TripFacilityEditor v-if="editingTripFacility && currentTrip" :trip="currentTrip" @saved="facilityLinked" @cancel="editingTripFacility = false" />
-    <CatchModal v-if="showCatchForm && pendingCaughtAt" :caught-at="pendingCaughtAt" :editing="!!editingCatch" @update:caught-at="pendingCaughtAt = $event" v-model:memo="catchMemo"
+    <TripExpenseEditor v-if="expenseTrip" :trip-key="expenseTrip" @close="expenseTrip = undefined" />
+    <CatchModal v-if="showCatchForm && pendingCaughtAt" :caught-at="pendingCaughtAt" :editing="!!editingCatch" :retrospective="retrospectiveCatch" v-model:retrospective-date-time="actualCatchTime" @update:caught-at="pendingCaughtAt = $event" v-model:memo="catchMemo"
       :visual-color-snapshot="catchVisualSnapshot ?? undefined" :visual-category="catchVisualCategory" @update:visual-color-snapshot="updateVisualSnapshot"
       @refresh-choices="loadMyLureOptions"
       v-model:result-type="catchResultType" v-model:lost-distance="catchLostDistance"
@@ -904,7 +948,7 @@ async function tripInformationSaved(trip: FishingTrip) {
       :tackle-sets="catchTackleOptions" v-model:tackle-set-id="catchTackleSetId"
       :catalog="catalogOptions" :recent-lures="recentLures" :selection="catchSelection" :saving="savingCatch"
       :previous-model="previousLureModel"
-      :has-previous-catch="!editingCatch && catches.length > 0" :my-lures="myLureOptions" v-model:lure-name="catchLureName"
+      :has-previous-catch="!editingCatch && !retrospectiveCatch && catches.length > 0" :my-lures="myLureOptions" v-model:lure-name="catchLureName"
       v-model:lure-color="catchLureColor" v-model:range="catchRange" v-model:retrieve-speed="catchRetrieveSpeed"
       v-model:action="catchAction" v-model:action-length="catchActionLength" @select-lure="selectLure" @save="saveCatch"
       @same-as-previous="saveSameAsPrevious" @cancel="cancelCatch">
