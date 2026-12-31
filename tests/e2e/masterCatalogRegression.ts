@@ -29,6 +29,7 @@ export function assertPack(state: Record<string, Row[]>, products: readonly Prod
 export function registerCatalogRegression(rc: number, fixture: () => unknown, products: readonly Product[], concurrent = false) {
   test(`RC${rc} data through unified preview/cancel/CSV/apply/repeat/reopen/restore`, async ({ page }, info) => {
     test.setTimeout(60000)
+    await page.clock.setFixedTime(new Date('2026-12-31T12:00:00+09:00'))
     await restoreViaUI(page, fixture())
     const before = await readAllState(page), preview = await checkMaster(page)
     expect(await readAllState(page)).toEqual(before)
@@ -58,7 +59,8 @@ export function registerCatalogRegression(rc: number, fixture: () => unknown, pr
     for (const [table, rows] of Object.entries(repeated)) if (table !== 'lureMasterImportHistory') expect(restored[table]).toEqual(rows)
     expect(restored.lureMasterImportHistory!.length).toBe(repeated.lureMasterImportHistory!.length + 1)
     if (before.catches!.length) {
-      const trip = before.trips!.find(t => t.id === before.catches![0]!.tripId)!
+      const trip = restored.trips!.find(t => t.id === before.catches![0]!.tripId)!
+      await page.getByRole('combobox', { name: '年度', exact: true }).selectOption(trip.fishingDate.slice(0, 4))
       await page.locator(`.trip-row[data-trip-id="${trip.id}"]`).click()
       await page.getByRole('region', { name: '釣果履歴', exact: true }).getByRole('button', { name: '編集', exact: true }).first().click()
       const editor = page.getByRole('dialog', { name: '釣果を編集', exact: true })

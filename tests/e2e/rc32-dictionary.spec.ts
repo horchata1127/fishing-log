@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { test, expect, catalogFixture, readState, restoreViaUI, startTrip, saveCatch } from './fixtures'
+import { test, expect, catalogFixture, readState, restoreViaUI, startTrip, endTrip, saveCatch } from './fixtures'
 
 test('代表配色を編集し、メーカー・モデル・所有で色逆引きして公式候補から再利用する', async ({ page }) => {
   const fixture = catalogFixture(); fixture.data.myLures[0]!.ownershipStatus = 'owned'
@@ -46,6 +46,7 @@ test('代表配色を編集し、メーカー・モデル・所有で色逆引�
 })
 
 test('仮配色を後から紐付け、過去配色と所有を保持し、辞書編集後も履歴とv8を保持する', async ({ page }, info) => {
+  await page.clock.setFixedTime(new Date('2026-11-01T09:00:00+09:00'))
   await restoreViaUI(page, catalogFixture())
   const originalCatalog = await readState(page)
   await startTrip(page)
@@ -67,7 +68,8 @@ test('仮配色を後から紐付け、過去配色と所有を保持し、辞�
   await modal.getByRole('button', { name: /前回と同じ/ }).click()
   await expect(modal).not.toBeVisible()
   expect((await readState(page)).myLures).toEqual(originalCatalog.myLures)
-  await page.getByRole('button', { name: '← ホーム', exact: true }).click()
+  await page.clock.setFixedTime(new Date('2026-11-01T12:00:00+09:00'))
+  await endTrip(page)
   await page.getByRole('button', { name: 'ビジュアルカラー辞書', exact: true }).click()
   const row = dictionary.locator('article[data-variant-id="40"]')
   await row.getByRole('button', { name: '代表配色を編集', exact: true }).click()
@@ -85,6 +87,7 @@ test('仮配色を後から紐付け、過去配色と所有を保持し、辞�
   expect(backup.data.lureVisualProfiles[0].appearance.regions.whole.colors).toEqual(['blue'])
   expect(backup.data.temporaryLureColors[0].linkedVariantId).toBe(40)
   const before = await readState(page); await restoreViaUI(page, backup); expect(await readState(page)).toEqual(before)
+  await page.clock.setFixedTime(new Date('2026-11-02T09:00:00+09:00'))
   await startTrip(page)
   await page.getByRole('button', { name: '🎣 釣れた！', exact: true }).click()
   modal = page.getByRole('dialog', { name: '釣果を登録', exact: true })

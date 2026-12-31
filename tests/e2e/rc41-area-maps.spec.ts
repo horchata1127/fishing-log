@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { test, expect, restoreViaUI, readAllState, type Row } from './fixtures'
+import { test, expect, restoreViaUI, readAllState, endTrip, type Row } from './fixtures'
 import { rc41Fixture } from '../rc41Fixture'
 import { createRc41Map, recordRc41Position, tapMap, dragMap } from '../rc41UiHelpers'
 
@@ -86,6 +86,7 @@ test('RC41 multiple reusable maps, features, position drag/zoom/direction, edit,
 })
 
 test('RC41 existing areas are reused explicitly, duplicate creation rolls back, and maps survive into another trip',async({page})=>{
+  await page.clock.setFixedTime(new Date('2026-11-15T11:00:00+09:00'))
   const base=rc41Fixture()
   await restoreViaUI(page,{...base,data:{...base.data,zones:[{id:'user:existing',facilityId:'user:rc41-f',name:'既存エリア',origin:'user'}]}})
   await page.locator('.trip-row[data-trip-id="1"]').click()
@@ -103,7 +104,8 @@ test('RC41 existing areas are reused explicitly, duplicate creation rolls back, 
   await expect(manager.getByRole('button',{name:'編集：既存エリアのマップ',exact:true})).toBeVisible()
   await manager.getByRole('button',{name:'閉じる',exact:true}).click()
   expect((await state(page)).zones).toEqual(before.zones)
-  await page.getByRole('button',{name:'← ホーム',exact:true}).click()
+  await endTrip(page)
+  await page.clock.setFixedTime(new Date('2026-11-16T09:00:00+09:00'))
   await page.getByRole('button',{name:'新しい釣行を開始'}).click()
   await page.getByLabel('管理釣り場',{exact:true}).selectOption('user:rc41-f')
   await page.getByRole('button',{name:'🎣 釣行開始',exact:true}).click()
