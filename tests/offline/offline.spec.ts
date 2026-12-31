@@ -377,7 +377,7 @@ async function database(page: Page, seed = false, includeLocations = false) {
         const rows: Record<string, any[]> = {}
         if (seed) {
           const data: Record<string, any[]> = {
-            trips: [{ id: 1, fishingDate: '2026-10-11', fishingAreaName: '既存テスト釣行', fishingStyle: 'AREA_TROUT', startedAt: '2026-10-11T00:00:00Z' }],
+            trips: [{ id: 1, fishingDate: '2026-10-11', fishingAreaName: '既存テスト釣行', fishingStyle: 'AREA_TROUT', startedAt: '2026-10-11T00:00:00Z', endedAt: '2026-10-11T02:00:00Z' }],
             lureManufacturers: [{ id: 10, name: 'E2Eメーカー' }], lureSeries: [{ id: 20, manufacturerId: 10, name: 'E2Eシリーズ' }],
             lureModels: [{ id: 30, seriesId: 20, name: 'E2Eスプーン', category: 'スプーン' }], lureVariants: [{ id: 40, modelId: 30, colorName: '赤' }],
             myLures: [{ id: 50, variantId: 40, active: true, ownershipStatus: 'owned' }],
@@ -411,13 +411,19 @@ registerOfflineCatalogRegression(20, rc20Fixture, rc20Catalog)
 registerOfflineCatalogRegression(21, rc20Fixture, rc21Catalog)
 registerOfflineCatalogRegression(22, rc22Fixture, rc22Catalog)
 
-test('offline user facility/zone additions, catch snapshots and v6 backup survive full profile restart', async ({}, info) => {
-  await fetch(`${origin}/__test/version?v=A`, { method: 'POST' })
-  const profile = await mkdtemp(join(tmpdir(), 'fishing-location-offline-')), mobile = info.project.name.includes('mobile')
-  const launch = (offline = false) => chromium.launchPersistentContext(profile, {
+async function launchLegacyTripProfile(profile: string, mobile: boolean, offline = false) {
+  const context = await chromium.launchPersistentContext(profile, {
     serviceWorkers: 'allow', offline, viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 },
     isMobile: mobile, hasTouch: mobile, locale: 'ja-JP', timezoneId: 'Asia/Tokyo',
   })
+  await context.pages()[0]!.clock.setFixedTime(new Date('2026-10-12T09:00:00+09:00'))
+  return context
+}
+
+test('offline user facility/zone additions, catch snapshots and v6 backup survive full profile restart', async ({}, info) => {
+  await fetch(`${origin}/__test/version?v=A`, { method: 'POST' })
+  const profile = await mkdtemp(join(tmpdir(), 'fishing-location-offline-')), mobile = info.project.name.includes('mobile')
+  const launch = (offline = false) => launchLegacyTripProfile(profile, mobile, offline)
   let context = await launch()
   try {
     let page = context.pages()[0]!
@@ -480,10 +486,7 @@ test('cold persistent profile: offline trip/catch, snapshots, restart, backup an
   const profile = await mkdtemp(join(tmpdir(), 'fishing-offline-'))
   const mobile = info.project.name.includes('mobile')
   let context: BrowserContext
-  const launch = async (offline = false) => chromium.launchPersistentContext(profile, {
-    serviceWorkers: 'allow', offline, viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 800 },
-    isMobile: mobile, hasTouch: mobile, locale: 'ja-JP', timezoneId: 'Asia/Tokyo',
-  })
+  const launch = (offline = false) => launchLegacyTripProfile(profile, mobile, offline)
   context = await launch()
   context.setDefaultTimeout(10000)
   try {
