@@ -44,7 +44,7 @@ test('unified preview, backup confirmation and active apply defer a waiting SW; 
     await expect(result).toContainText('保留あり成功'); await expect(update).toBeEnabled()
     const saved = await offlineState(page)
     expect(saved.myLures).toEqual(before.myLures)
-    expect(saved.lureVisualProfiles).toHaveLength(41)
+    expect(saved.lureVisualProfiles).toHaveLength(54)
     await page.screenshot({ path: info.outputPath('rc34-result.png'), fullPage: true })
     await update.click(); await expect(page.getByRole('heading', { name: '🎣 Fishing Log', exact: true })).toBeVisible()
     expect(await offlineState(page)).toEqual(saved)
