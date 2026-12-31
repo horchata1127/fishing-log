@@ -1,9 +1,10 @@
 import { readFile } from 'node:fs/promises'
-import { test, expect, restoreViaUI, readAllState } from './fixtures'
+import { test, expect, restoreViaUI, readAllState, endTrip } from './fixtures'
 import { rc41Fixture } from '../rc41Fixture'
 import { createRc41Map, recordRc41Position } from '../rc41UiHelpers'
 
 test('RC41 compass stays fixed during zoom/pan, allows pointer input underneath, and preserves historical north through v12 restore',async({page},info)=>{
+  await page.clock.setFixedTime(new Date('2026-11-15T11:00:00+09:00'))
   await restoreViaUI(page,rc41Fixture())
   await page.locator('.trip-row[data-trip-id="1"]').click()
   await createRc41Map(page,'方位ポンド')
@@ -40,6 +41,7 @@ test('RC41 compass stays fixed during zoom/pan, allows pointer input underneath,
   await manager.getByRole('button',{name:'マップを保存',exact:true}).click()
   await expect(manager.getByRole('button',{name:'編集：方位ポンド',exact:true})).toBeVisible()
   await manager.getByRole('button',{name:'閉じる',exact:true}).click()
+  await page.clock.setFixedTime(new Date('2026-11-15T11:30:00+09:00'))
   await recordRc41Position(page,'方位ポンド')
   const newer=(await readAllState(page)).tripEvents!.at(-1)!
   expect(newer.fishingPosition.snapshot.northAngle).toBe(90)
@@ -69,7 +71,9 @@ test('RC41 compass stays fixed during zoom/pan, allows pointer input underneath,
   await expect(entries.first().getByTestId('map-compass')).toHaveAttribute('data-north-angle','90')
   await entries.last().getByText('釣り座の詳細',{exact:true}).click()
   await expect(entries.last().getByTestId('map-compass')).toHaveAttribute('data-configured','false')
-  await page.getByRole('button',{name:'← ホーム',exact:true}).click()
+  await page.clock.setFixedTime(new Date('2026-11-15T12:00:00+09:00'))
+  await endTrip(page)
+  await page.clock.setFixedTime(new Date('2026-11-16T09:00:00+09:00'))
   await page.getByRole('button',{name:'新しい釣行を開始'}).click()
   await page.getByLabel('管理釣り場',{exact:true}).selectOption('user:rc41-f')
   await page.getByRole('button',{name:'🎣 釣行開始',exact:true}).click()

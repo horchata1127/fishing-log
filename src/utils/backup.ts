@@ -2,6 +2,8 @@ import { db, validateTripSummaryMvp, validateWeatherObservation, tackleTableName
   weatherTableNames, weatherFields, validateWeatherLocation, validateWeatherHour, validateWeatherRequest,
   visualTableNames, validateVisualRecord, validateVisualSnapshot, validateVisualReferences,
   historyTableNames, validateHistoricalTrip, validateArchivedReview, validateHistoryBatch, type HistoricalTrip, type ArchivedReview, type HistoryImportBatch,
+  ledgerTableNames, addYen, tripExpenseTotal, validateTripExpense, validateGearPurchaseEvent, validateBudgetSettings,
+  type TripExpense, type GearPurchaseEvent, type BudgetSettings,
   mergeLureMasterHistory, lureMasterHistoryHead, nextLureMasterHistorySequence, validateLureMasterHistoryRecord,
   validateAreaMap, validateFishingPosition, type AreaMap, type LureMasterHistoryRecord, type LureMasterRestoreRecord, type LureVisualProfile, type TemporaryLureColor } from '../db/database'
 import { facilityTableNames, validateFacilityStorage, readFacilityStorage, mergeFacilityStorage, validateLocationReferences, type FacilityStorage } from './facilityStorage'
@@ -15,12 +17,13 @@ export const allBackupTableNames = [...backupTableNames, ...tackleTableNames] as
 export const fullBackupTableNames = [...allBackupTableNames, 'fishSpecies'] as const
 type TableName = typeof allBackupTableNames[number]
 type Row = Record<string, unknown>
-type RestoredData = Record<typeof backupTableNames[number], Row[]> & Partial<Record<typeof tackleTableNames[number], Row[]>> & { fishSpecies?: Row[] } & Partial<FacilityStorage> & Partial<Record<typeof weatherTableNames[number], Row[]>> & { lureVisualProfiles?: LureVisualProfile[]; temporaryLureColors?: TemporaryLureColor[]; lureMasterImportHistory?: LureMasterHistoryRecord[]; areaMaps?: AreaMap[]; historicalTrips?: HistoricalTrip[]; archivedReviews?: ArchivedReview[]; historyImportBatches?: HistoryImportBatch[] }
-export const completeBackupTableNames = [...fullBackupTableNames, ...facilityTableNames, ...weatherTableNames, ...visualTableNames, 'lureMasterImportHistory', 'areaMaps', ...historyTableNames] as const
+type LedgerData = { tripExpenses: TripExpense[]; gearPurchaseEvents: GearPurchaseEvent[]; budgetSettings: BudgetSettings[] }
+type RestoredData = Record<typeof backupTableNames[number], Row[]> & Partial<Record<typeof tackleTableNames[number], Row[]>> & { fishSpecies?: Row[] } & Partial<FacilityStorage> & Partial<Record<typeof weatherTableNames[number], Row[]>> & { lureVisualProfiles?: LureVisualProfile[]; temporaryLureColors?: TemporaryLureColor[]; lureMasterImportHistory?: LureMasterHistoryRecord[]; areaMaps?: AreaMap[]; historicalTrips?: HistoricalTrip[]; archivedReviews?: ArchivedReview[]; historyImportBatches?: HistoryImportBatch[] } & Partial<LedgerData>
+export const completeBackupTableNames = [...fullBackupTableNames, ...facilityTableNames, ...weatherTableNames, ...visualTableNames, 'lureMasterImportHistory', 'areaMaps', ...historyTableNames, ...ledgerTableNames] as const
 
 export interface FishingLogBackup {
   format: 'fishing-log-backup'
-  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13
+  version: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14
   exportedAt: string
   data: {
     trips: unknown[]
@@ -49,6 +52,9 @@ export interface FishingLogBackup {
     historicalTrips?: unknown[]
     archivedReviews?: unknown[]
     historyImportBatches?: unknown[]
+    tripExpenses?: unknown[]
+    gearPurchaseEvents?: unknown[]
+    budgetSettings?: unknown[]
   }
 }
 
@@ -100,9 +106,41 @@ function dateTime(value: unknown, path: string): Date {
 }
 
 /** 書き込み前に全テーブルを検証し、入力を変更せずDateを復元する。 */
+function ledgerRows<T>(value: unknown, name: keyof LedgerData, validate: (row: unknown) => asserts row is T, key: (row: T) => string | number): T[] {
+  if (!Array.isArray(value)) fail(name, '配列が必要です')
+  const seen = new Set<string | number>()
+  return value.map(row => {
+    validate(row)
+    const id = key(row)
+    if (seen.has(id)) fail(name, 'キーが重複しています')
+    seen.add(id)
+    return structuredClone(row)
+  })
+}
+
+function validateLedger(source: Row, data: RestoredData): LedgerData {
+  const tripExpenses = ledgerRows(source.tripExpenses, 'tripExpenses', validateTripExpense, row => JSON.stringify([row.tripKind, row.tripId]))
+  const gearPurchaseEvents = ledgerRows(source.gearPurchaseEvents, 'gearPurchaseEvents', validateGearPurchaseEvent, row => row.id)
+  const budgetSettings = ledgerRows(source.budgetSettings, 'budgetSettings', validateBudgetSettings, row => row.year)
+  const detailDates = new Map(data.trips.map(row => [row.id, row.fishingDate as string]))
+  const summaryDates = new Map(data.historicalTrips?.map(row => [row.externalId, row.fishingDate]))
+  const annualTotals = new Map<string, number>()
+  function addExpense(date: string, amount: number) {
+    const year = date.slice(0, 4)
+    annualTotals.set(year, addYen(annualTotals.get(year) ?? 0, amount))
+  }
+  for (const expense of tripExpenses) {
+    const date = expense.tripKind === 'detail' ? detailDates.get(expense.tripId) : summaryDates.get(expense.tripId)
+    if (!date) fail('tripExpenses', '釣行参照が不正です')
+    addExpense(date, tripExpenseTotal(expense))
+  }
+  for (const purchase of gearPurchaseEvents) addExpense(purchase.purchaseDate, purchase.amountYen)
+  return { tripExpenses, gearPurchaseEvents, budgetSettings }
+}
+
 export function validateBackup(value: unknown): RestoredData {
   const backup = object(value, 'ルート')
-  if (backup.format !== 'fishing-log-backup' || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13].includes(backup.version as number)) {
+  if (backup.format !== 'fishing-log-backup' || ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].includes(backup.version as number)) {
     fail('format/version', '対応するFishing Logバックアップではありません')
   }
   dateTime(backup.exportedAt, 'exportedAt')
@@ -400,6 +438,7 @@ export function validateBackup(value: unknown): RestoredData {
     }
     const batches = new Map(data.historyImportBatches!.map(b=>[b.id,b]))
     for (const t of data.historicalTrips!) {
+      if (t.entryKind === 'manual' && backup.version === 13) fail('historicalTrips', '手入力の集計釣行にはv14形式が必要です')
       if (t.facilityId && !data.facilities?.some(f=>f.id===t.facilityId)) fail('historicalTrips','施設参照が不正です')
       if (t.importBatchId && !batches.get(t.importBatchId)?.externalIds.includes(t.externalId)) fail('historicalTrips','移行履歴参照が不正です')
     }
@@ -409,6 +448,8 @@ export function validateBackup(value: unknown): RestoredData {
         b.reviewIds.some(id=>!data.archivedReviews!.some(r=>r.reviewId===id && r.importBatchId===b.id))) fail('historyImportBatches','移行先の記録がありません')
     }
   } else for (const name of historyTableNames) if (source[name] !== undefined) fail(name,'旧釣行・レビューにはv13形式が必要です')
+  if (backup.version === 14) Object.assign(data, validateLedger(source, data))
+  else for (const name of ledgerTableNames) if (source[name] !== undefined) fail(name, '元帳にはv14形式が必要です')
   return data
 }
 
@@ -420,6 +461,12 @@ export async function createBackup(): Promise<FishingLogBackup> {
     }))
     return result
   })
+  if (ledgerTableNames.some(name => data[name].length > 0) || data.historicalTrips.some(row => (row as HistoricalTrip).entryKind === 'manual')) {
+    const backup: FishingLogBackup = { format: 'fishing-log-backup', version: 14, exportedAt: new Date().toISOString(), data }
+    validateBackup(JSON.parse(JSON.stringify(backup)))
+    return backup
+  }
+  for (const name of ledgerTableNames) delete (data as Partial<typeof data>)[name]
   const hasMaps = data.areaMaps.length > 0 || data.tripEvents.some(row => (row as Row).type === 'position')
   if (historyTableNames.some(name=>data[name].length > 0)) {
     const backup: FishingLogBackup = { format: 'fishing-log-backup', version: 13, exportedAt: new Date().toISOString(), data }
@@ -517,6 +564,16 @@ export async function importBackup(file: File): Promise<void> {
       facilities: data.facilities ?? [], zones: data.zones ?? [], appMetadata: data.appMetadata ?? [],
     })
     validateLocationReferences(data, merged)
+    if (data.areaMaps !== undefined) {
+      for (const incoming of data.areaMaps) {
+        const current = await db.areaMaps.get(incoming.id)
+        if (current && (current.facilityId !== incoming.facilityId || current.zoneId !== incoming.zoneId)) fail('areaMaps', '同IDの所属が異なります')
+      }
+    }
+    for (const name of ledgerTableNames) {
+      await db.table(name).clear()
+      await db.table(name).bulkAdd(data[name] ?? [])
+    }
     // Full restore replaces history too. Legacy backups explicitly contain no history;
     // never retain summaries that could duplicate newly restored detail records.
     for (const name of historyTableNames) {
@@ -524,10 +581,6 @@ export async function importBackup(file: File): Promise<void> {
       await db.table(name).bulkAdd(data[name] ?? [])
     }
     if (data.areaMaps !== undefined) {
-      for (const incoming of data.areaMaps) {
-        const current = await db.areaMaps.get(incoming.id)
-        if (current && (current.facilityId !== incoming.facilityId || current.zoneId !== incoming.zoneId)) fail('areaMaps', '同IDの所属が異なります')
-      }
       await db.areaMaps.clear()
       await db.areaMaps.bulkAdd(data.areaMaps)
     }

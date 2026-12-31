@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { test, expect, catalogFixture, restoreViaUI, startTrip, selectCatalog, saveCatch, readAllState } from './fixtures'
+import { test, expect, catalogFixture, restoreViaUI, startTrip, endTrip, selectCatalog, saveCatch, readAllState } from './fixtures'
 import { rc37Fixture } from '../rc37Fixture'
 import { checkMaster, applyMaster, masterHome } from '../masterUiHelpers'
 
@@ -115,6 +115,7 @@ test('RC40 bundled MOCA DR-F milk cocoa changes to tea without mixing rattle mod
 })
 
 test('RC40 legacy missing color resolves owned ID; manual latest and new trips disable color change', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-10-10T11:00:00+09:00'))
   const fixture = catalogFixture()
   fixture.data.trips.push({ id: 60, fishingAreaName: 'RC40旧記録', fishingDate: '2026-10-10', fishingStyle: 'AREA_TROUT', startedAt: '2026-10-10T00:00:00Z' })
   fixture.data.catches.push({ id: 70, tripId: 60, caughtAt: '2026-10-10T01:00:00Z', lureId: 50 })
@@ -133,7 +134,9 @@ test('RC40 legacy missing color resolves owned ID; manual latest and new trips d
   await page.getByRole('button', { name: '🎣 釣れた！', exact: true }).click()
   await expect(modal.getByRole('button', { name: 'カラーチェンジ' })).toBeDisabled()
   await modal.getByRole('button', { name: 'キャンセル', exact: true }).click()
-  await page.getByRole('button', { name: '← ホーム', exact: true }).click()
+  await page.clock.setFixedTime(new Date('2026-10-10T12:00:00+09:00'))
+  await endTrip(page)
+  await page.clock.setFixedTime(new Date('2026-10-11T09:00:00+09:00'))
   await startTrip(page)
   await page.getByRole('button', { name: '🎣 釣れた！', exact: true }).click()
   await expect(modal.getByRole('button', { name: 'カラーチェンジ' })).toBeDisabled()

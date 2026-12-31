@@ -115,9 +115,9 @@ test('v13 backup round trip, validation, transaction rollback, legacy restore an
   // Existing lure-master restore history still selects v9 after a v13 restore.
   const legacyExport=await backup.createBackup();assert.equal(legacyExport.data.historicalTrips,undefined);assert.equal(legacyExport.version,9)
 })
-test('additive v12 to v13 upgrade retains every old row and introduces empty history stores',async()=>{
-  await reset();const stores=Object.fromEntries(db.tables.filter(t=>!['historicalTrips','archivedReviews','historyImportBatches'].includes(t.name)).map(t=>[t.name,[t.schema.primKey.src,...t.schema.indexes.map(i=>i.src)].join(',')]))
+test('additive v12 to v14 upgrade retains every old row and introduces empty history stores',async()=>{
+  await reset();const stores=Object.fromEntries(db.tables.filter(t=>!['historicalTrips','archivedReviews','historyImportBatches','tripExpenses','gearPurchaseEvents','budgetSettings'].includes(t.name)).map(t=>[t.name,[t.schema.primKey.src,...t.schema.indexes.map(i=>i.src)].join(',')]))
   const data=await db.trips.toArray();await db.delete()
   const legacy=new Dexie('FishingLogDatabase');legacy.version(12).stores(stores);await legacy.open();await legacy.table('trips').bulkAdd(data);legacy.close()
-  await db.open();assert.equal(db.verno,13);assert.deepEqual(await db.trips.toArray(),data);assert.equal(await db.historicalTrips.count(),0);assert.equal(await db.archivedReviews.count(),0)
+  await db.open();assert.equal(db.verno,14);assert.deepEqual(await db.trips.toArray(),data);assert.equal(await db.historicalTrips.count(),0);assert.equal(await db.archivedReviews.count(),0)
 })

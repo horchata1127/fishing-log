@@ -7,7 +7,7 @@ import AreaMapManager from './components/AreaMapManager.vue'
 import FacilityPicker from './components/FacilityPicker.vue'
 import { changeCurrentZone, loadLocationChoices, type CatchLocationSelection } from './utils/tripLocations'
 import { offline } from './pwa'
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, shallowRef } from 'vue'
 import { initializeFacilityRelease } from './utils/facilityRelease'
 import CatchModal from './components/CatchModal.vue'
 import VisualDictionaryPanel from './components/VisualDictionaryPanel.vue'
@@ -20,20 +20,30 @@ import TackleManagementScreen from './components/TackleManagementScreen.vue'
 import TripTackleSelector from './components/TripTackleSelector.vue'
 import FishSpeciesScreen from './components/FishSpeciesScreen.vue'
 import HistoryAnalysisScreen from './components/HistoryAnalysisScreen.vue'
+import LedgerHome from './components/LedgerHome.vue'
+import LedgerRecordsScreen from './components/LedgerRecordsScreen.vue'
+import BudgetSettingsEditor from './components/BudgetSettingsEditor.vue'
+import TripStartDecision from './components/TripStartDecision.vue'
+import TripExpenseEditor from './components/TripExpenseEditor.vue'
+import { parseEventDateTime } from './utils/tripEvents'
+import { createRetrospectiveTrip, sameDayTrips, validateActualDay } from './utils/ledgerRecords'
 import TripDeleteDialog from './components/TripDeleteDialog.vue'
 import { getTripDeletionSummary, deleteFishingTrip, type TripDeletionSummary } from './utils/tripDeletion'
 import { loadFishChoices, defaultFishSpeciesId } from './utils/fishSpecies'
-import { availableTackleSets, createTrip, updateTripTackles, suggestTackleSetId } from './utils/tackleManagement'
+import { availableTackleSets, updateTripTackles, suggestTackleSetId } from './utils/tackleManagement'
+import { budgetStartYear, startBudgetedTrip, type StartDecision } from './utils/ledgerBudget'
 import { exportBackup, importBackup } from './utils/backup'
 import { photoTableNames } from './utils/lurePhotos'
-import { loadLureChoices, deleteCatch, updateCatch, registerCatch, registerSameAsPrevious,
+import { loadLureChoices, deleteCatch, updateCatch, registerCatch, registerRetrospectiveCatch, registerSameAsPrevious,
   type LureOption, type LureSelection, type RecentLure } from './utils/catchRegistration'
 import {
   db,
   historyTableNames,
+  ledgerTableNames,
+  jstDay,
+  type TripExpenseKey,
   databaseConnection,
   subscribeDatabaseConnection,
-  isCatch,
   type LostDistance,
   type ActionLength,
   type CatchRecord,
@@ -46,7 +56,26 @@ import {
   type VisualColorSnapshot,
 } from './db/database'
 
-type Screen = 'home' | 'new-trip' | 'fishing' | 'my-lures' | 'tackles' | 'fish-species' | 'lure-master' | 'history-analysis'
+type Screen = 'home' | 'new-trip' | 'fishing' | 'my-lures' | 'tackles' | 'fish-species' | 'lure-master' | 'history-analysis' | 'ledger-gear' | 'ledger-summary'
+const expenseTrip = ref<TripExpenseKey>()
+const budgetEditingYear = ref<number>()
+const startDecision = shallowRef<StartDecision>()
+const startError = ref('')
+const startUsesJstDate = ref(false)
+const ledgerYear = ref<string>()
+const ledgerEntryId = ref<string>()
+const importedSummaryId = ref<string>()
+function openLedgerRecords(kind: 'gear' | 'summary', id?: string) {
+  ledgerEntryId.value = id
+  screen.value = kind === 'gear' ? 'ledger-gear' : 'ledger-summary'
+}
+function openHistoryAnalysis(id?: string) {
+  importedSummaryId.value = id
+  screen.value = 'history-analysis'
+}
+const retrospectiveTrip = ref(false), retrospectiveCatch = ref(false)
+const actualStart = ref(''), actualEnd = ref(''), actualCatchTime = ref('')
+const retrospectiveCandidates = shallowRef<Awaited<ReturnType<typeof sameDayTrips>>>()
 const homeMapManagerOpen = ref(false)
 const connectionState = ref(databaseConnection.state)
 const unsubscribeConnection = subscribeDatabaseConnection(state => { connectionState.value = state })
@@ -115,7 +144,6 @@ async function confirmTripDeletion() {
     return
   }
   // The transaction has committed. Leave the deleted detail even if refresh fails.
-  trips.value = trips.value.filter(trip => trip.id !== summary.trip.id)
   tripDeletionSummary.value = null
   goHome()
   pendingCaughtAt.value = null
@@ -125,7 +153,7 @@ async function confirmTripDeletion() {
   recentLures.value = []
   tripDeletionNotice.value = '釣行と関連記録を削除しました。'
   try {
-    await Promise.all([loadTrips(), loadMyLureOptions()])
+    await loadMyLureOptions()
   } catch (error) {
     console.error('削除後の画面更新に失敗しました', error)
     tripDeletionNotice.value = '削除は完了しました。画面の更新に失敗したため、再読み込みしてください。'
@@ -160,7 +188,7 @@ async function restoreData(event: Event) {
   }
 
   const ok = confirm(
-    'バックアップから復元すると、現在の釣行・釣果・ルアー・魚種・タックルなどの記録は置き換わるで。\n旧釣行・反省会・移行履歴も置き換わるで。これらを含まない旧形式を復元すると、現在の旧釣行・反省会は引き継がへん。\n気象地点・気象データ・取得履歴も置き換わるで。旧形式に気象データがない場合、現在の気象データは引き継がへん。\n端末に追加した施設・エリアは残して、バックアップに含まれる施設・エリアを追加するで。\n同じ施設・エリアIDで内容が違う場合は、何も変更せず復元を中止するで。公式マスターは古い状態には戻さへん。\nほんまに復元する？'
+    'バックアップから復元すると、現在の釣行・釣果・ルアー・魚種・タックルなどの記録は置き換わるで。\n旧釣行・反省会・移行履歴、気象地点・気象データ・取得履歴も置き換わるで。旧形式に含まれない記録は消去されるで。\n釣行費用・釣具購入・年度予算・予算変更履歴も置き換わるで。元帳を含まない旧形式では、現在の元帳がすべて消去されるで。\n現在のデータを保存するには、キャンセルしてホームの「データをバックアップ」を使ってな。写真のバックアップは写真管理から別に行えるで。\n端末に追加した施設・エリアは残して、バックアップに含まれる施設・エリアを追加するで。\n同じ施設・エリアIDで内容が違う場合は、何も変更せず復元を中止するで。公式マスターは古い状態には戻さへん。\nほんまに復元する？'
   )
 
   if (!ok) {
@@ -204,12 +232,12 @@ async function restoreData(event: Event) {
   catchRetrieveSpeed.value = ''
   catchAction.value = ''
   catchActionLength.value = 'normal'
-  trips.value = []
+  ledgerYear.value = undefined
   myLureOptions.value = []
   catalogOptions.value = []
   recentLures.value = []
   try {
-    await Promise.all([loadTrips(), loadMyLureOptions()])
+    await loadMyLureOptions()
     alert('バックアップから復元したで！')
   } catch (error) {
     console.error('復元後の画面更新に失敗しました', error)
@@ -225,8 +253,6 @@ function openLureDetail(id: number) {
 
 const screen = ref<Screen>('home')
 
-const trips = ref<FishingTrip[]>([])
-const tripCatchCounts = ref(new Map<number, number>())
 const catches = ref<CatchRecord[]>([])
 const tripEvents = ref<TripEvent[]>([])
 const currentTrip = ref<FishingTrip | null>(null)
@@ -282,39 +308,6 @@ function selectLure(selection: LureSelection) {
   catchVisualDirty.value = true
 }
 
-function formatDate(date: string) {
-  return date.replaceAll('-', '/')
-}
-
-function fishingStyleName(style: FishingStyle) {
-  switch (style) {
-    case 'AREA_TROUT':
-      return 'エリアトラウト'
-    case 'CHUBBING':
-      return 'チャビング'
-    case 'NATIVE_TROUT':
-      return 'ネイティブトラウト'
-    case 'BASS':
-      return 'バス'
-    default:
-      return 'その他'
-  }
-}
-
-async function loadTrips() {
-  const [loadedTrips, counts] = await db.transaction('r', db.trips, db.catches, async () => {
-    const loadedTrips = await db.trips.orderBy('startedAt').reverse().toArray()
-    const counts = new Map<number, number>()
-    // One scan for the whole list; legacy records use the detail/summary predicate.
-    await db.catches.each(record => {
-      if (isCatch(record)) counts.set(record.tripId, (counts.get(record.tripId) ?? 0) + 1)
-    })
-    return [loadedTrips, counts] as const
-  })
-  trips.value = loadedTrips
-  tripCatchCounts.value = counts
-}
-
 async function loadCatches() {
   if (!currentTrip.value?.id) {
     catches.value = []
@@ -325,7 +318,6 @@ async function loadCatches() {
     .where('tripId')
     .equals(currentTrip.value.id)
     .sortBy('caughtAt')
-  tripCatchCounts.value.set(currentTrip.value.id, catches.value.filter(isCatch).length)
 }
 
 async function loadTripEvents() {
@@ -357,10 +349,17 @@ async function loadMyLureOptions() {
   previousLureModel.value = options.previousModel
 }
 
-async function openNewTrip() {
+async function openNewTrip(retrospective = false) {
+  retrospectiveTrip.value = retrospective
+  startDecision.value = undefined
+  startError.value = ''
+  retrospectiveCandidates.value = undefined
+  actualStart.value = ''; actualEnd.value = ''
   newTripFacilityId.value = undefined; newTripZoneId.value = undefined
   newTripArea.value = ''
-  newTripDate.value = localCalendarDate()
+  const today = jstDay(new Date())
+  startUsesJstDate.value = !retrospective && Number(today.slice(0, 4)) >= budgetStartYear
+  newTripDate.value = retrospective || startUsesJstDate.value ? today : localCalendarDate()
   newTripStyle.value = 'AREA_TROUT'
   newTripWeather.value = ''
   tripSetSelection.value = []
@@ -370,13 +369,20 @@ async function openNewTrip() {
   } catch (error) { alert(error instanceof Error ? error.message : String(error)) }
 }
 
-async function startTrip() {
+async function startTrip(confirmedSeparate = false, approval?: string) {
   if (savingTrip.value || locationBusy.value) return
   if (!newTripFacilityId.value && !newTripArea.value.trim()) {
     alert('釣り場を入力してな！')
     return
   }
 
+  startDecision.value = undefined
+  startError.value = ''
+  const today = jstDay(new Date())
+  if (!retrospectiveTrip.value && Number(today.slice(0, 4)) >= budgetStartYear) {
+    newTripDate.value = today
+    startUsesJstDate.value = true
+  }
   const trip: FishingTrip = {
     fishingAreaName: newTripArea.value.trim(),
     fishingDate: newTripDate.value,
@@ -394,17 +400,34 @@ async function startTrip() {
       const selected = await loadLocationChoices(trip.facilityId)
       trip.fishingAreaName = selected.facility!.name
     }
-    const id = await createTrip(trip)
-    currentTrip.value = { ...trip, id }
+    if (retrospectiveTrip.value) {
+      trip.startedAt = parseEventDateTime(actualStart.value)
+      trip.endedAt = parseEventDateTime(actualEnd.value)
+      validateActualDay(trip.fishingDate)
+      const candidates = await sameDayTrips(trip.fishingDate)
+      const reviewedCandidates = JSON.stringify(candidates)
+      if (candidates.length && (!confirmedSeparate || reviewedCandidates !== JSON.stringify(retrospectiveCandidates.value))) {
+        retrospectiveCandidates.value = candidates
+        return
+      }
+      const id = await createRetrospectiveTrip(trip, reviewedCandidates)
+      currentTrip.value = { ...trip, id }
+    } else {
+      const result = await startBudgetedTrip(trip, approval)
+      if (result.kind !== 'started') {
+        startDecision.value = result
+        return
+      }
+      currentTrip.value = result.trip
+    }
     catches.value = []
     tripEvents.value = []
     screen.value = 'fishing'
-    try { await loadTrips() }
-    catch (error) {
-      console.error('釣行保存後の一覧更新に失敗しました', error)
-      alert('釣行は保存済みです。一覧の更新に失敗しました。再読み込みしてください。')
-    }
-  } catch (error) { alert(error instanceof Error ? error.message : String(error)) }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error)
+    if (retrospectiveTrip.value) alert(message)
+    else startError.value = `開始できませんでした。 ${message} もう一度開始操作をお試しください。`
+  }
   finally { savingTrip.value = false }
 }
 
@@ -427,7 +450,6 @@ async function saveTripTackles() {
     await updateTripTackles(currentTrip.value.id, ids)
     currentTrip.value = { ...currentTrip.value, tackleSetIds: ids }
     editingTripTackles.value = false
-    await loadTrips()
   } catch (error) { alert(error instanceof Error ? error.message : String(error)) }
   finally { savingTrip.value = false }
 }
@@ -443,6 +465,7 @@ async function openTrip(trip: FishingTrip) {
 
 async function editCatch(record: CatchRecord) {
   if (savingCatch.value || showCatchForm.value || locationBusy.value || !currentTrip.value?.id) return
+  retrospectiveCatch.value = false
   try {
     await loadMyLureOptions()
     fishChoices.value = await loadFishChoices()
@@ -480,8 +503,10 @@ async function editCatch(record: CatchRecord) {
   } catch (error) { alert(error instanceof Error ? error.message : String(error)) }
 }
 
-async function addCatch() {
+async function addCatch(retrospective = false) {
   if (savingCatch.value || showCatchForm.value || locationBusy.value || savingLocation.value) return
+  retrospectiveCatch.value = retrospective
+  actualCatchTime.value = ''
   /*
    * 「釣れた！」を押した瞬間に時刻を確保。
    * 入力に時間がかかっても、この時刻は変わらない。
@@ -493,7 +518,7 @@ async function addCatch() {
   catchObservation.value = undefined
   catchVisualSnapshot.value = null
   catchVisualDirty.value = false
-  pendingCaughtAt.value = new Date()
+  pendingCaughtAt.value = retrospective ? new Date(NaN) : new Date()
 
   catchSelection.value = null
   catchLureName.value = ''
@@ -505,7 +530,7 @@ async function addCatch() {
 
   try {
     const trip = currentTrip.value?.id ? await db.trips.get(currentTrip.value.id) : undefined
-    if (!trip || trip.endedAt) throw new Error('釣行が存在しないか終了しています。')
+    if (!trip || !!trip.endedAt !== retrospective) throw new Error('現在の釣行状態ではこの操作を行えません。')
     await loadLocationChoices(trip.facilityId, trip.currentZoneId)
     currentTrip.value = trip
     catchZoneId.value = trip.currentZoneId
@@ -513,7 +538,7 @@ async function addCatch() {
     catchLocation.value = { expectedFacilityId: trip.facilityId, expectedCurrentZoneId: trip.currentZoneId, zoneId: trip.currentZoneId }
     await loadMyLureOptions()
     fishChoices.value = await loadFishChoices()
-    catchFishSpeciesId.value = trip.fishingStyle === 'AREA_TROUT' ? defaultFishSpeciesId(fishChoices.value) : undefined
+    catchFishSpeciesId.value = !retrospective && trip.fishingStyle === 'AREA_TROUT' ? defaultFishSpeciesId(fishChoices.value) : undefined
     catchFishSize.value = ''
     catchTackleOptions.value = await availableTackleSets(currentTrip.value ?? undefined)
     catchTackleSetId.value = suggestTackleSetId(catches.value, catchTackleOptions.value)
@@ -551,7 +576,7 @@ async function commitCatch(sameAsPrevious: boolean) {
       const selection = catchSelection.value?.kind === 'manual' || !catchSelection.value
         ? { kind: 'manual' as const, lureName: catchLureName.value, lureColor: catchLureColor.value }
         : catchSelection.value
-      const input = { weatherObservation: catchObservation.value ? JSON.parse(JSON.stringify(catchObservation.value)) as WeatherObservation : undefined, resultType: catchResultType.value, lostDistance: catchResultType.value === "lost" ? catchLostDistance.value : undefined, tripId: currentTrip.value.id, caughtAt: pendingCaughtAt.value,
+      const input = { weatherObservation: catchObservation.value ? JSON.parse(JSON.stringify(catchObservation.value)) as WeatherObservation : undefined, resultType: catchResultType.value, lostDistance: catchResultType.value === "lost" ? catchLostDistance.value : undefined, tripId: currentTrip.value.id, caughtAt: retrospectiveCatch.value ? parseEventDateTime(actualCatchTime.value) : pendingCaughtAt.value,
         ...(catchVisualDirty.value ? { visualColorSnapshot: catchVisualSnapshot.value ? JSON.parse(JSON.stringify(catchVisualSnapshot.value)) as VisualColorSnapshot : null } : {}),
         location: editingCatch.value && (!catchAreaChanged.value || (catchZoneId.value === editingCatch.value.zoneId && !(catchZoneId.value === undefined && editingCatch.value.locationSnapshot?.zoneName))) ? undefined : catchLocation.value ? { ...catchLocation.value, zoneId: catchZoneId.value } : undefined,
         tackleSetId: catchTackleSetId.value,
@@ -567,7 +592,8 @@ async function commitCatch(sameAsPrevious: boolean) {
           retrieveSpeed: catchRetrieveSpeed.value === (editingCatch.value.retrieveSpeed ?? '') ? editingCatch.value.retrieveSpeed : input.retrieveSpeed,
           memo: catchMemo.value === (editingCatch.value.memo ?? '') ? editingCatch.value.memo : input.memo,
         }, catchSelection.value ? selection : undefined, editingCatch.value)
-      } else await registerCatch(input, selection)
+      } else if (retrospectiveCatch.value) await registerRetrospectiveCatch(input, selection)
+      else await registerCatch(input, selection)
     }
   } catch (error) {
     alert(error instanceof Error ? error.message : '釣果の保存に失敗しました。')
@@ -622,8 +648,6 @@ async function endTrip() {
   catches.value = []
   tripEvents.value = []
 
-  await loadTrips()
-
   screen.value = 'home'
 }
 
@@ -640,7 +664,7 @@ function goHome() {
 
 async function deleteAllData() {
   const ok = confirm(
-    '開発用データを全部削除するで。\n釣行・釣果・マイルアー・タックル・魚種も全部消えるで。\nほんまに削除する？'
+    '開発用データを全部削除するで。\n釣行・釣果・マイルアー・タックル・魚種・釣行費用・釣具購入・予算設定と変更履歴も全部消えるで。\nほんまに削除する？'
   )
 
   if (!ok) {
@@ -668,6 +692,7 @@ async function deleteAllData() {
       db.fishSpecies,
       ...photoTableNames.map(name => db.table(name)),
       ...historyTableNames.map(name => db.table(name)),
+      ...ledgerTableNames.map(name => db.table(name)),
     ],
     async () => {
       await db.catches.clear()
@@ -688,6 +713,7 @@ async function deleteAllData() {
       await db.trips.clear()
       for (const name of photoTableNames) await db.table(name).clear()
       for (const name of historyTableNames) await db.table(name).clear()
+      for (const name of ledgerTableNames) await db.table(name).clear()
     }
   )
 
@@ -695,8 +721,6 @@ async function deleteAllData() {
   catches.value = []
   myLureOptions.value = []
   tripEvents.value = []
-
-  await loadTrips()
 
   screen.value = 'home'
 }
@@ -706,7 +730,6 @@ const facilityReleaseError = ref<string>()
 onMounted(async () => {
   facilityReleaseError.value = await initializeFacilityRelease()
   initializingFacilityRelease.value = false
-  await loadTrips()
 })
 async function selectCurrentZone(zoneId: string | undefined) {
   if (!currentTrip.value?.id || savingLocation.value) return
@@ -717,16 +740,13 @@ async function selectCurrentZone(zoneId: string | undefined) {
   } catch (error) { alert(error instanceof Error ? error.message : String(error)) }
   finally { savingLocation.value = false; locationRefresh.value++ }
 }
-async function facilityLinked(trip: FishingTrip) {
+function facilityLinked(trip: FishingTrip) {
   currentTrip.value = trip; locationRefresh.value++; editingTripFacility.value = false
-  try { await loadTrips() } catch { alert('施設は保存済みですが、一覧を更新できませんでした。') }
 }
 
-async function tripInformationSaved(trip: FishingTrip) {
+function tripInformationSaved(trip: FishingTrip) {
   currentTrip.value = trip
   editingTripInformation.value = false
-  try { await loadTrips() }
-  catch { recordStatus.value = '釣行情報は保存済みです。一覧を更新できなかったため、再読み込みしてください。' }
 }
 </script>
 
@@ -734,69 +754,53 @@ async function tripInformationSaved(trip: FishingTrip) {
   <p v-if="facilityReleaseError" role="alert">{{ facilityReleaseError }}</p>
   <p v-if="restoringData" role="status">バックアップを復元しています…</p>
   <main class="app" :inert="initializingFacilityRelease || restoringData || offline.updating" :aria-busy="initializingFacilityRelease || restoringData || offline.updating">
-    <OfflineStatus :safe="!initializingFacilityRelease && (screen === 'home' || screen === 'lure-master') && !homeMapManagerOpen && !dictionaryOpen && !editingTripFacility && !editingTripInformation && !locationBusy && !savingLocation && !backingUp && !catalogPanel?.busy && !catalogPanel?.preview && !restoringData && !savingTrip && !savingCatch && !preparingTripDeletion && !deletingTrip && !tripDeletionSummary && !showCatchForm && !editingTripTackles" />
+    <OfflineStatus :safe="!initializingFacilityRelease && (screen === 'home' || screen === 'lure-master') && !expenseTrip && !budgetEditingYear && !homeMapManagerOpen && !dictionaryOpen && !editingTripFacility && !editingTripInformation && !locationBusy && !savingLocation && !backingUp && !catalogPanel?.busy && !catalogPanel?.preview && !restoringData && !savingTrip && !savingCatch && !preparingTripDeletion && !deletingTrip && !tripDeletionSummary && !showCatchForm && !editingTripTackles" />
     <p v-if="connectionState === 'changed'" role="alert">別の画面でデータベースが更新されたため、この画面からは保存できません。入力中の内容をメモしてから、この画面を手動で再読み込みしてください。</p>
     <p v-else-if="connectionState === 'blocked'" role="alert">別のFishing Log画面がデータベースの更新を待たせています。その画面の入力を保存して閉じてください。自動で再読み込みはしません。</p>
     <!-- ホーム -->
     <template v-if="screen === 'home'">
       <p v-if="tripDeletionNotice" role="status">{{ tripDeletionNotice }}</p>
-      <header class="header">
+      <header class="header home-header">
         <div>
-          <p class="app-name">MY FISHING LOG</p>
           <h1>🎣 Fishing Log</h1>
         </div>
       </header>
 
-      <button class="primary-button" @click="openNewTrip">＋ 新しい釣行を開始</button>
+      <LedgerHome v-model:year="ledgerYear" @open-trip="openTrip" @expense="expenseTrip = $event"
+        @open-record="openLedgerRecords" @open-imported="openHistoryAnalysis" @open-budget="budgetEditingYear = $event">
+        <div class="home-actions" role="group" aria-label="活動の登録">
+          <button class="primary-button" @click="openNewTrip()">＋ 新しい釣行を開始</button>
+          <button type="button" class="secondary-button" @click="openLedgerRecords('summary')">実施済みの釣行を登録</button>
+          <button type="button" class="secondary-button" @click="openLedgerRecords('gear')">釣具購入</button>
+        </div>
+      </LedgerHome>
 
-      <button class="secondary-button" @click="openMyLures">🎣 マイルアー</button>
-      <button type="button" class="secondary-button" aria-label="エリアマップ管理" @click="homeMapManagerOpen = true">🗺️ エリアマップ管理</button>
-      <AreaMapManager v-if="homeMapManagerOpen" @close="homeMapManagerOpen = false" />
-      <button class="secondary-button" @click="openVisualDictionary()">ビジュアルカラー辞書</button>
-      <button class="secondary-button" @click="screen = 'tackles'">タックル管理</button>
-      <button class="secondary-button" @click="screen = 'fish-species'">魚種マスター管理</button>
-      <button class="secondary-button" @click="screen = 'history-analysis'">釣行分析・大反省会</button>
-
-      <button class="backup-button" @click="backupData">
-        📦 データをバックアップ
-      </button>
-      <small class="photo-backup-note">NOAの写真は、ビジュアルカラー辞書の写真管理から別にバックアップできます。</small>
-
-      <label class="restore-button">
-        📥 バックアップから復元
-
-        <input class="restore-input" data-testid="restore-backup" type="file" accept=".json,application/json" @change="restoreData" />
-      </label>
-
-      <button class="secondary-button" @click="screen = 'lure-master'">ルアーマスター管理</button>
-
-
-      <section class="card">
-        <h2>最近の釣行</h2>
-
-        <p v-if="trips.length === 0" class="empty">まだ釣行記録がないで。</p>
-
-        <button v-for="trip in trips" :key="trip.id" class="trip-row" :data-trip-id="trip.id" @click="openTrip(trip)">
-          <div class="trip-info">
-            <strong>
-              {{ trip.fishingAreaName }}
-            </strong>
-
-            <span>
-              {{ formatDate(trip.fishingDate) }}
-            </span>
-            <div class="trip-type">
-              {{ fishingStyleName(trip.fishingStyle ?? "AREA_TROUT") }}
-            </div>
-          </div>
-
-          <div class="trip-catch-count" :aria-label="`キャッチ ${tripCatchCounts.get(trip.id!) ?? 0}匹`">
-            {{ tripCatchCounts.get(trip.id!) ?? 0 }}匹
-          </div>
-        </button>
+      <section class="card home-tools" aria-labelledby="home-tools-title">
+        <h2 id="home-tools-title">分析・マスター管理</h2>
+        <div class="home-tool-links">
+          <button class="secondary-button" @click="openHistoryAnalysis()">釣行分析・大反省会</button>
+          <button class="secondary-button" @click="openMyLures">🎣 マイルアー</button>
+          <button type="button" class="secondary-button" aria-label="エリアマップ管理" @click="homeMapManagerOpen = true">🗺️ エリアマップ管理</button>
+          <button class="secondary-button" @click="openVisualDictionary()">ビジュアルカラー辞書</button>
+          <button class="secondary-button" @click="screen = 'tackles'">タックル管理</button>
+          <button class="secondary-button" @click="screen = 'fish-species'">魚種マスター管理</button>
+          <button class="secondary-button" @click="screen = 'lure-master'">ルアーマスター管理</button>
+        </div>
       </section>
+      <AreaMapManager v-if="homeMapManagerOpen" @close="homeMapManagerOpen = false" />
 
-      <button class="delete-button" @click="deleteAllData">開発用：全データ削除</button>
+      <section class="card home-tools" aria-labelledby="home-data-title">
+        <h2 id="home-data-title">データ管理</h2>
+        <div class="home-tool-links">
+          <button class="backup-button" @click="backupData">📦 データをバックアップ</button>
+          <label class="restore-button">
+            📥 バックアップから復元
+            <input class="restore-input" data-testid="restore-backup" type="file" accept=".json,application/json" @change="restoreData" />
+          </label>
+        </div>
+        <small class="photo-backup-note">NOAの写真は、ビジュアルカラー辞書の写真管理から別にバックアップできます。</small>
+        <button class="delete-button" @click="deleteAllData">開発用：全データ削除</button>
+      </section>
     </template>
 
     <!-- マイルアー -->
@@ -804,15 +808,17 @@ async function tripInformationSaved(trip: FishingTrip) {
     <MyLuresScreen v-else-if="screen === 'my-lures'" @back="goHome" @select-lure="openLureDetail" />
     <TackleManagementScreen v-else-if="screen === 'tackles'" @back="goHome" />
     <FishSpeciesScreen v-else-if="screen === 'fish-species'" @back="goHome" />
-    <HistoryAnalysisScreen v-else-if="screen === 'history-analysis'" @back="goHome" @open-trip="openTrip" />
+    <HistoryAnalysisScreen v-else-if="screen === 'history-analysis'" :initial-summary-id="importedSummaryId" @back="goHome" @open-trip="openTrip" @expense="expenseTrip = ['summary', $event]" />
+    <LedgerRecordsScreen v-else-if="screen === 'ledger-gear' || screen === 'ledger-summary'" :mode="screen === 'ledger-gear' ? 'gear' : 'summary'"
+      :initial-entry-id="ledgerEntryId" @back="goHome" @expense="expenseTrip = $event" @detail="ledgerEntryId = undefined; openNewTrip(true)" />
 
     <!-- 新規釣行 -->
     <template v-else-if="screen === 'new-trip'">
-      <button class="back-button" :disabled="locationBusy || savingLocation" @click="goHome">← 戻る</button>
+      <button class="back-button" :disabled="savingTrip || locationBusy || savingLocation" @click="retrospectiveTrip ? screen = 'ledger-summary' : goHome()">← 戻る</button>
 
       <header class="page-header">
-        <p class="app-name">NEW FISHING TRIP</p>
-        <h1>新しい釣行</h1>
+        <p v-if="!retrospectiveTrip" class="app-name">NEW FISHING TRIP</p>
+        <h1>{{ retrospectiveTrip ? '実施済みの詳細釣行' : '新しい釣行' }}</h1>
       </header>
 
       <section class="card form-card">
@@ -820,8 +826,14 @@ async function tripInformationSaved(trip: FishingTrip) {
         <label>
           <span>釣行日</span>
 
-          <input v-model="newTripDate" type="date" />
+          <input v-model="newTripDate" type="date" :readonly="startUsesJstDate" :aria-describedby="startUsesJstDate ? 'start-date-note' : undefined"
+            @input="retrospectiveCandidates = undefined" />
         </label>
+        <small v-if="startUsesJstDate" id="start-date-note">日本時間の当日で開始します。</small>
+        <template v-if="retrospectiveTrip">
+          <label>開始日時（日本時間）<input v-model="actualStart" type="datetime-local" /></label>
+          <label>終了日時（日本時間）<input v-model="actualEnd" type="datetime-local" /></label>
+        </template>
 
         <label>
           <span>釣り場</span>
@@ -859,13 +871,23 @@ async function tripInformationSaved(trip: FishingTrip) {
       </section>
 
       <TripTackleSelector v-model="tripSetSelection" :sets="availableSets" :inert="savingTrip" />
-      <button class="primary-button" :disabled="savingTrip || locationBusy" @click="startTrip">🎣 釣行開始</button>
+      <p v-if="startError" role="alert">{{ startError }}</p>
+      <TripStartDecision v-if="startDecision && !retrospectiveTrip" :decision="startDecision"
+        @expense="expenseTrip = $event" @budget="budgetEditingYear = $event" @resume="openTrip"
+        @approve="startTrip(false, $event)" @cancel="startDecision = undefined" />
+      <section v-if="retrospectiveCandidates?.length" class="card" aria-label="同日の釣行">
+        <p>同日の記録があります。同じ釣行なら戻り、既存の記録を開いてください。</p>
+        <ul><li v-for="row in retrospectiveCandidates" :key="row.kind + row.id">{{ row.kind }} ・ {{ row.name ?? '施設未設定' }}<span v-if="'count' in row"> ・ {{ row.count }}匹</span></li></ul>
+        <button class="primary-button" :disabled="savingTrip || locationBusy" @click="startTrip(true)">別の釣行として保存</button>
+      </section>
+      <button v-else class="primary-button" :disabled="savingTrip || locationBusy" @click="startTrip()">{{ retrospectiveTrip ? '詳細釣行を保存' : '🎣 釣行開始' }}</button>
     </template>
 
     <!-- 釣行中 -->
 
     <FishingScreen v-else-if="screen === 'fishing' && currentTrip" :trip="currentTrip" :catches="catches" :events="tripEvents" :location-busy="locationBusy || savingLocation || savingCatch || editingTripFacility || editingTripInformation" @summary-saved="currentTrip = $event" @memo-saved="currentTrip = $event" @edit-information="editingTripInformation = true" @edit-facility="editingTripFacility = true" @delete-catch="removeCatch" @home="goHome"
-      @add-catch="addCatch" @edit-catch="editCatch" @link-color="openVisualDictionary" @edit-tackles="editTripTackles" @record-event="recordTripEvent" @events-changed="loadTripEvents" @maps-changed="locationRefresh++" @end-trip="endTrip">
+      @add-catch="addCatch()" @add-retrospective-catch="addCatch(true)" @expense="currentTrip?.id && (expenseTrip = ['detail', currentTrip.id])"
+      @edit-catch="editCatch" @link-color="openVisualDictionary" @edit-tackles="editTripTackles" @record-event="recordTripEvent" @events-changed="loadTripEvents" @maps-changed="locationRefresh++" @end-trip="endTrip">
       <template #location><FacilityPicker v-if="currentTrip.facilityId" :key="locationRefresh" fixed :facility-id="currentTrip.facilityId" :trip-id="currentTrip.id"
         :zone-id="currentTrip.currentZoneId" :retained-zone-id="currentTrip.currentZoneId" zone-label="現在のエリア" :disabled="!!currentTrip.endedAt || savingLocation || showCatchForm"
         @update:zone-id="selectCurrentZone" @busy="locationBusy = $event" /></template>
@@ -892,7 +914,9 @@ async function tripInformationSaved(trip: FishingTrip) {
     <!-- 釣果入力モーダル -->
     <TripInformationEditor v-if="editingTripInformation && currentTrip" :trip="currentTrip" @saved="tripInformationSaved" @cancel="editingTripInformation = false" />
     <TripFacilityEditor v-if="editingTripFacility && currentTrip" :trip="currentTrip" @saved="facilityLinked" @cancel="editingTripFacility = false" />
-    <CatchModal v-if="showCatchForm && pendingCaughtAt" :caught-at="pendingCaughtAt" :editing="!!editingCatch" @update:caught-at="pendingCaughtAt = $event" v-model:memo="catchMemo"
+    <TripExpenseEditor v-if="expenseTrip" :trip-key="expenseTrip" @close="expenseTrip = undefined" />
+    <BudgetSettingsEditor v-if="budgetEditingYear" :year="budgetEditingYear" @close="budgetEditingYear = undefined" />
+    <CatchModal v-if="showCatchForm && pendingCaughtAt" :caught-at="pendingCaughtAt" :editing="!!editingCatch" :retrospective="retrospectiveCatch" v-model:retrospective-date-time="actualCatchTime" @update:caught-at="pendingCaughtAt = $event" v-model:memo="catchMemo"
       :visual-color-snapshot="catchVisualSnapshot ?? undefined" :visual-category="catchVisualCategory" @update:visual-color-snapshot="updateVisualSnapshot"
       @refresh-choices="loadMyLureOptions"
       v-model:result-type="catchResultType" v-model:lost-distance="catchLostDistance"
@@ -901,7 +925,7 @@ async function tripInformationSaved(trip: FishingTrip) {
       :tackle-sets="catchTackleOptions" v-model:tackle-set-id="catchTackleSetId"
       :catalog="catalogOptions" :recent-lures="recentLures" :selection="catchSelection" :saving="savingCatch"
       :previous-model="previousLureModel"
-      :has-previous-catch="!editingCatch && catches.length > 0" :my-lures="myLureOptions" v-model:lure-name="catchLureName"
+      :has-previous-catch="!editingCatch && !retrospectiveCatch && catches.length > 0" :my-lures="myLureOptions" v-model:lure-name="catchLureName"
       v-model:lure-color="catchLureColor" v-model:range="catchRange" v-model:retrieve-speed="catchRetrieveSpeed"
       v-model:action="catchAction" v-model:action-length="catchActionLength" @select-lure="selectLure" @save="saveCatch"
       @same-as-previous="saveSameAsPrevious" @cancel="cancelCatch">
@@ -1031,59 +1055,22 @@ h2 {
   transform: scale(0.98);
 }
 
-.trip-row {
-  display: flex;
-  gap: 12px;
-  width: 100%;
-  align-items: center;
-  justify-content: space-between;
-  padding: 16px 0;
-  border: 0;
-  border-top: 1px solid #edf0f2;
-  background: transparent;
-  text-align: left;
-  cursor: pointer;
-}
-
-.trip-info {
-  min-width: 0;
+.home-header { margin-bottom: 12px; }
+.home-actions, .home-tool-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.home-actions { margin: 0 0 12px; }
+.home-actions .primary-button { grid-column: 1 / -1; margin: 0; padding: 12px; font-size: 1rem; border-radius: 12px; }
+.home-tools { margin-top: 12px; padding: 16px; }
+.home-tools h2 { margin-bottom: 8px; }
+.home-actions .secondary-button, .home-tool-links :is(button, label) {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  margin: 0;
+  padding: 8px;
+  font-size: .875rem;
   overflow-wrap: anywhere;
 }
-
-.trip-catch-count {
-  flex-shrink: 0;
-  color: #13795b;
-  font-size: 22px;
-  font-weight: 800;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-
-.trip-row strong {
-  display: block;
-  margin-bottom: 4px;
-  font-size: 16px;
-}
-
-.trip-row span {
-  color: var(--text-muted);
-  font-size: 13px;
-}
-
-.trip-type {
-  display: table;
-  margin-top: 6px;
-  padding: 6px 9px;
-  border-radius: 8px;
-  background: #eef7f3;
-  color: #13795b;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.empty {
-  color: var(--text-muted);
-}
+.photo-backup-note { display: block; margin-top: 8px; color: var(--text-muted); }
 
 .form-card label {
   display: block;

@@ -9,11 +9,9 @@ export type FishingStyle =
   | 'OTHER'
 
 // Summary records never acquire invented event timestamps or fish-level records.
-export interface HistoricalTrip {
+interface SummaryTrip {
   externalId: string
   fishingDate: string
-  fishingStyle: FishingStyle
-  fishingAreaName: string
   facilityIdCandidate?: string | null
   facilityId?: string
   catchCount: number
@@ -22,8 +20,11 @@ export interface HistoricalTrip {
   startedAt?: null
   endedAt?: null
   lostCount?: null
-  importBatchId?: string
 }
+export type HistoricalTrip = SummaryTrip & (
+  { entryKind?: undefined; fishingStyle: FishingStyle; fishingAreaName: string; importBatchId?: string } |
+  { entryKind: 'manual'; fishingStyle?: FishingStyle; fishingAreaName?: string; importBatchId?: never }
+)
 export type ReviewJson = null | boolean | number | string | ReviewJson[] | { [key: string]: ReviewJson }
 export interface ArchivedReview {
   reviewId: string
@@ -51,13 +52,118 @@ export function historyDate(value: unknown): value is string {
 export function reviewText(value: unknown): value is string { return typeof value === 'string' && !!value.trim() && value.length <= 20000 }
 export function validateHistoricalTrip(value: unknown): asserts value is HistoricalTrip {
   const t = value as HistoricalTrip | undefined
-  if (!t || !reviewText(t.externalId) || !historyDate(t.fishingDate) || !['AREA_TROUT','CHUBBING','NATIVE_TROUT','BASS','OTHER'].includes(t.fishingStyle) ||
-    !reviewText(t.fishingAreaName) || !Number.isSafeInteger(t.catchCount) || t.catchCount < 0 || t.recordGranularity !== 'summary' || !reviewText(t.source) ||
+  if (!t || typeof t !== 'object' || Array.isArray(t) || !reviewText(t.externalId) || !historyDate(t.fishingDate) ||
+    !Number.isSafeInteger(t.catchCount) || t.catchCount < 0 || t.recordGranularity !== 'summary' || !reviewText(t.source) ||
     t.startedAt != null || t.endedAt != null || t.lostCount != null ||
     t.facilityIdCandidate != null && !reviewText(t.facilityIdCandidate) || t.facilityId !== undefined && !reviewText(t.facilityId) ||
     t.importBatchId !== undefined && !reviewText(t.importBatchId)) throw new Error('旧釣行の日付・外部ID・釣り種・捕獲数・集計形式が不正です。')
-  const allowed = ['externalId','fishingDate','fishingStyle','fishingAreaName','facilityIdCandidate','facilityId','catchCount','recordGranularity','source','startedAt','endedAt','lostCount','importBatchId']
+  const validStyle = t.fishingStyle !== undefined && ['AREA_TROUT','CHUBBING','NATIVE_TROUT','BASS','OTHER'].includes(t.fishingStyle)
+  if (t.entryKind === 'manual') {
+    if (t.importBatchId !== undefined || t.facilityIdCandidate !== undefined || t.fishingAreaName !== undefined && !reviewText(t.fishingAreaName) ||
+      t.fishingStyle !== undefined && !validStyle) throw new Error('事後登録の施設・釣り種・取込情報が不正です。')
+  } else if (t.entryKind !== undefined || !validStyle || !reviewText(t.fishingAreaName)) {
+    throw new Error('旧釣行の施設名・釣り種が不正です。')
+  }
+  const allowed = ['externalId','fishingDate','fishingStyle','fishingAreaName','facilityIdCandidate','facilityId','catchCount','recordGranularity','source','startedAt','endedAt','lostCount','importBatchId','entryKind']
   if (Object.keys(t).some(k => !allowed.includes(k))) throw new Error('旧釣行に未対応フィールドがあります。欠損データは補完できません。')
+}
+
+export const ledgerTableNames = ['tripExpenses', 'gearPurchaseEvents', 'budgetSettings'] as const
+export const expenseFields = ['permitYen', 'trainYen', 'taxiYen', 'busYen', 'tollYen', 'fuelYen', 'lodgingYen', 'foodYen'] as const
+const publicTransportFields = ['trainYen', 'taxiYen', 'busYen'] as const
+const motorcycleFields = ['tollYen', 'fuelYen'] as const
+type TripExpenseAmounts = Partial<Record<typeof expenseFields[number], number>>
+export type TripExpenseKey = ['detail', number] | ['summary', string]
+export type TripExpense = TripExpenseAmounts & (
+  { tripKind: 'detail'; tripId: number } | { tripKind: 'summary'; tripId: string }
+) & {
+  transport?: 'motorcycle' | 'public' | 'mixed' | 'none'
+  updatedAt: string
+  confirmedAt?: string
+}
+export interface GearPurchaseEvent {
+  id: string
+  purchaseDate: string
+  amountYen: number
+  memo?: string
+}
+export interface BudgetChange {
+  beforeYen: number
+  afterYen: number
+  changedAt: string
+  reason: string
+}
+export interface BudgetSettings {
+  year: number
+  annualBudgetYen: number
+  annualTripGoal: number
+  changes: BudgetChange[]
+}
+
+function ledgerRow(value: unknown, fields: readonly string[]): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value) ||
+    Object.keys(value).some(key => !fields.includes(key))) throw new Error('元帳のフィールドが不正です。')
+  return value as Record<string, unknown>
+}
+function nonnegativeInteger(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0
+}
+function ledgerTimestamp(value: unknown): value is string {
+  return typeof value === 'string' && Number.isFinite(Date.parse(value)) && new Date(value).toISOString() === value
+}
+export function addYen(total: number, amount: number): number {
+  if (!nonnegativeInteger(total) || !nonnegativeInteger(amount) || !Number.isSafeInteger(total + amount)) {
+    throw new Error('元帳の金額または合計が安全な整数の範囲を超えています。')
+  }
+  return total + amount
+}
+export function tripExpenseTotal(expense: TripExpenseAmounts): number {
+  return expenseFields.reduce((total, field) => addYen(total, expense[field] ?? 0), 0)
+}
+export function validateTripExpense(value: unknown): asserts value is TripExpense {
+  const row = ledgerRow(value, ['tripKind', 'tripId', 'transport', 'updatedAt', 'confirmedAt', ...expenseFields])
+  if (row.tripKind === 'detail' ? !nonnegativeInteger(row.tripId) || row.tripId === 0 :
+    row.tripKind !== 'summary' || !reviewText(row.tripId)) throw new Error('費用の釣行参照が不正です。')
+  if (!ledgerTimestamp(row.updatedAt) ||
+    row.confirmedAt !== undefined && (!ledgerTimestamp(row.confirmedAt) || row.confirmedAt > row.updatedAt)) {
+    throw new Error('費用の更新・確認日時が不正です。')
+  }
+  if (row.transport !== undefined && !['motorcycle', 'public', 'mixed', 'none'].some(kind => kind === row.transport)) {
+    throw new Error('費用の交通区分が不正です。')
+  }
+  if ((row.transport === 'none' || row.transport === 'motorcycle') && publicTransportFields.some(field => row[field] !== undefined) ||
+    (row.transport === 'none' || row.transport === 'public') && motorcycleFields.some(field => row[field] !== undefined)) {
+    throw new Error('交通区分に含まれない費用項目があります。')
+  }
+  if (expenseFields.some(field => row[field] !== undefined && !nonnegativeInteger(row[field]))) {
+    throw new Error('釣行費用は非負の安全な円整数で指定してください。')
+  }
+  tripExpenseTotal(row as TripExpenseAmounts)
+}
+export function validateGearPurchaseEvent(value: unknown): asserts value is GearPurchaseEvent {
+  const row = ledgerRow(value, ['id', 'purchaseDate', 'amountYen', 'memo'])
+  if (!reviewText(row.id) || !historyDate(row.purchaseDate) || !nonnegativeInteger(row.amountYen) ||
+    row.memo !== undefined && (typeof row.memo !== 'string' || row.memo.length > 20000)) {
+    throw new Error('釣具購入のID・購入日・金額・メモが不正です。')
+  }
+}
+export function validateBudgetSettings(value: unknown): asserts value is BudgetSettings {
+  const row = ledgerRow(value, ['year', 'annualBudgetYen', 'annualTripGoal', 'changes'])
+  if (!nonnegativeInteger(row.year) || row.year < 2027 || row.year > 9999 ||
+    !nonnegativeInteger(row.annualBudgetYen) || !nonnegativeInteger(row.annualTripGoal) || !Array.isArray(row.changes)) {
+    throw new Error('年度予算の年度・金額・釣行目標・変更履歴が不正です。')
+  }
+  let previous: BudgetChange | undefined
+  for (const value of row.changes) {
+    const change = ledgerRow(value, ['beforeYen', 'afterYen', 'changedAt', 'reason'])
+    if (!nonnegativeInteger(change.beforeYen) || !nonnegativeInteger(change.afterYen) ||
+      !ledgerTimestamp(change.changedAt) || !reviewText(change.reason) ||
+      previous && (change.beforeYen !== previous.afterYen || change.changedAt < previous.changedAt)) {
+      throw new Error('年度予算の変更履歴が不正です。')
+    }
+    previous = { beforeYen: change.beforeYen, afterYen: change.afterYen, changedAt: change.changedAt, reason: change.reason }
+  }
+  if (previous && previous.afterYen !== row.annualBudgetYen) throw new Error('年度予算と最新の変更履歴が一致しません。')
 }
 export function validateReviewJson(value: unknown, depth = 0): asserts value is ReviewJson {
   if (depth > 30) throw new Error('レビューの階層が深すぎます。')
@@ -867,7 +973,7 @@ export function validateLureMasterHistoryRecord(value: unknown): asserts value i
   if (row.kind === 'restore') {
     historyFields(row, [...base, 'sourceBackupVersion', 'sourceExportedAt', 'previousContextId'])
     if (row.status !== 'succeeded' || row.completedAt === undefined || !Number.isInteger(row.sourceBackupVersion) ||
-      (row.sourceBackupVersion as number) < 1 || (row.sourceBackupVersion as number) > 13 ||
+      (row.sourceBackupVersion as number) < 1 || (row.sourceBackupVersion as number) > 14 ||
       row.previousContextId !== undefined && !historyUuid(row.previousContextId)) throw new Error('更新履歴: 復元イベントが不正です')
     historyTime(row.sourceExportedAt)
     return
@@ -936,6 +1042,9 @@ export function nextLureMasterHistorySequence(rows: readonly LureMasterHistoryRe
 }
 
 export const db = new Dexie('FishingLogDatabase') as Dexie & {
+  tripExpenses: Table<TripExpense, TripExpenseKey>
+  gearPurchaseEvents: Table<GearPurchaseEvent, string>
+  budgetSettings: Table<BudgetSettings, number>
   historicalTrips: Table<HistoricalTrip, string>
   archivedReviews: Table<ArchivedReview, string>
   historyImportBatches: Table<HistoryImportBatch, string>
@@ -1041,6 +1150,12 @@ db.version(12).stores({
 
 // Additive only: user-selected imports, no seed or writes to existing stores.
 db.version(13).stores({ historicalTrips: 'externalId, fishingDate, facilityId, importBatchId', archivedReviews: 'reviewId, kind, importBatchId', historyImportBatches: 'id, importedAt' })
+
+db.version(14).stores({
+  tripExpenses: '[tripKind+tripId]',
+  gearPurchaseEvents: 'id, purchaseDate',
+  budgetSettings: 'year',
+})
 
 export const databaseConnection = { state: 'ready' as 'ready' | 'changed' | 'blocked' }
 const connectionListeners = new Set<(state: typeof databaseConnection.state) => void>()

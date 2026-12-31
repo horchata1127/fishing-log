@@ -1,10 +1,14 @@
 import { expect } from '@playwright/test'
 
-/** Legacy JSON regression fixtures contain no photos/maps. Verify that before projecting optional stores. */
+/** Check that stores omitted by the selected format are empty before comparing the full JSON. */
 export function expectedNormalJson(state: Record<string, any[]>, version: number) {
   const result = { ...state }
   for (const name of ['sharedLureColors', 'lureColorPhotoLinks', 'lureColorPhotos', 'lurePhotoBlobs']) {
     expect(result[name] ?? [], `legacy fixture ${name}`).toEqual([])
+    delete result[name]
+  }
+  if (version < 14) for (const name of ['tripExpenses', 'gearPurchaseEvents', 'budgetSettings']) {
+    expect(result[name], `empty ledger store in v${version}: ${name}`).toEqual([])
     delete result[name]
   }
   if (version < 13) for (const name of ['historicalTrips','archivedReviews','historyImportBatches']) {

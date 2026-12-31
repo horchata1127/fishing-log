@@ -3,12 +3,14 @@ import { computed, onUnmounted, ref, shallowRef } from 'vue'
 import { liveQuery } from 'dexie'
 import { db, type FishingTrip, type HistoricalTrip, type CatchRecord, type ArchivedReview, type HistoryImportBatch, type ReviewJson } from '../db/database'
 import { analysisTrips, annualStats, groupAnalysis, tripSeason, detailedAnalysis, type AnalysisTrip } from '../utils/annualAnalysis'
-import { validateHistoryPackage, previewHistory, applyHistory, undoHistoryBatch, annotateReview, linkHistoryFacility, reviewHtml, downloadHistoryFile,
+import { validateHistoryPackage, previewHistory, applyHistory, previewHistoryBatchUndo, undoHistoryBatch, annotateReview, linkHistoryFacility, reviewHtml, downloadHistoryFile,
   type HistoryPackage, type HistoryPreview, type ImportDecisions } from '../utils/historyImport'
 import ReviewValue from './ReviewValue.vue'
 
-const emit = defineEmits<{ back: []; openTrip: [trip: FishingTrip] }>()
-const tab=ref<'analysis'|'trips'|'import'|'reviews'>('analysis'),busy=ref(false),error=ref(''),notice=ref('')
+const props = defineProps<{ initialSummaryId?: string }>()
+const emit = defineEmits<{ back: []; openTrip: [trip: FishingTrip]; expense: [externalId: string] }>()
+const focusedSummary = ref(props.initialSummaryId)
+const tab=ref<'analysis'|'trips'|'import'|'reviews'>(focusedSummary.value ? 'trips' : 'analysis'),busy=ref(false),error=ref(''),notice=ref('')
 const trips=ref<FishingTrip[]>([]),old=ref<HistoricalTrip[]>([]),catches=ref<CatchRecord[]>([]),reviews=shallowRef<ArchivedReview[]>([]),batches=ref<HistoryImportBatch[]>([]),facilities=ref<{id:string;name:string}[]>([])
 const subscription=liveQuery(async()=>db.transaction('r',[db.trips,db.historicalTrips,db.catches,db.archivedReviews,db.historyImportBatches,db.facilities],async()=>({
   trips:await db.trips.toArray(),old:await db.historicalTrips.toArray(),catches:await db.catches.toArray(),reviews:await db.archivedReviews.toArray(),batches:await db.historyImportBatches.toArray(),facilities:await db.facilities.toArray(),
@@ -19,6 +21,7 @@ const year=ref(''),facility=ref(''),season=ref(''),style=ref('AREA_TROUT')
 const years=computed(()=>[...new Set(all.value.map(t=>t.date.slice(0,4)))].sort())
 const places=computed(()=>[...new Map(all.value.map(t=>[t.facilityKey,t.facility])).entries()].sort((a,b)=>a[1].localeCompare(b[1],'ja')))
 const filtered=computed(()=>all.value.filter(t=>(!year.value||t.date.startsWith(year.value))&&(!facility.value||t.facilityKey===facility.value)&&(!season.value||tripSeason(t.date)===season.value)&&(!style.value||t.style===style.value)))
+const listedTrips = computed(() => focusedSummary.value ? all.value.filter(row => row.externalId === focusedSummary.value) : filtered.value)
 const stats=computed(()=>annualStats(filtered.value)),annual=computed(()=>groupAnalysis(filtered.value,t=>t.date.slice(0,4))),monthly=computed(()=>groupAnalysis(filtered.value,t=>t.date.slice(0,7)))
 const detail=computed(()=>detailedAnalysis(trips.value,catches.value,filtered.value))
 const facilityRows=computed(()=>[...new Map(filtered.value.map(t=>[t.facilityKey,t.facility])).entries()].sort((a,b)=>a[1].localeCompare(b[1],'ja')))
@@ -38,7 +41,16 @@ async function selectFile(event:Event){const input=event.target as HTMLInputElem
   packageInput.value=validateHistoryPackage(JSON.parse(await file.text()));preview.value=await previewHistory(packageInput.value)
 })}
 async function confirmImport(){await run(async()=>{if(!packageInput.value||!preview.value||!acknowledged.value||unresolvedDecisions.value)return;const result=await applyHistory(packageInput.value,preview.value,decisions.value);notice.value=`取り込み完了：旧釣行${result.externalIds.length}件・新規レビュー${result.reviewIds.length}件。既存の詳細記録は保持しました。`;preview.value=undefined;packageInput.value=undefined})}
-async function undo(id:string){if(!confirm('この移行で追加した旧釣行とレビューを取り消しますか？ 先にバックアップを保存してください。'))return;await run(async()=>{await undoHistoryBatch(id);notice.value='移行を取り消しました。'})}
+async function undo(id: string) {
+  await run(async () => {
+    const { expenses, expenseSignature } = await previewHistoryBatchUndo(id)
+    const expenseNotice = expenses.length ? '\n次の釣行費用も削除します。\n' +
+      expenses.map(row => `${row.date} ${row.name ?? '施設未設定'} ${row.amountYen.toLocaleString('ja-JP')}円`).join('\n') : ''
+    if (!confirm('この移行で追加した旧釣行とレビューを取り消しますか？ 先にバックアップを保存してください。' + expenseNotice)) return
+    await undoHistoryBatch(id, expenseSignature)
+    notice.value = '移行を取り消しました。'
+  })
+}
 async function link(event:Event,id:string){const value=(event.target as HTMLSelectElement).value;await run(async()=>{await linkHistoryFacility(id,value||undefined);notice.value='元の施設名を保持して紐付けを更新しました。'})}
 function open(t:AnalysisTrip){const trip=trips.value.find(v=>v.id===t.detailId);if(trip)emit('openTrip',trip)}
 const selectedReviewId=ref(''),annotation=ref('')
@@ -53,9 +65,9 @@ function exportReview(type:'json'|'html'){const r=selectedReview.value;if(!r)ret
   <section class="history-screen">
     <button class="back-button" :disabled="busy" @click="emit('back')">← ホーム</button>
     <h1>釣行分析</h1>
-    <nav class="tabs" aria-label="釣行分析メニュー"><button v-for="item in ([['analysis','年間分析'],['trips','釣行一覧'],['reviews','反省会'],['import','旧釣行・レビュー取込']] as const)" :key="item[0]" :aria-pressed="tab===item[0]" :disabled="busy" @click="tab=item[0]">{{ item[1] }}</button></nav>
+    <nav class="tabs" aria-label="釣行分析メニュー"><button v-for="item in ([['analysis','年間分析'],['trips','釣行一覧'],['reviews','反省会'],['import','旧釣行・レビュー取込']] as const)" :key="item[0]" :aria-pressed="tab===item[0]" :disabled="busy" @click="tab=item[0]; focusedSummary=undefined">{{ item[1] }}</button></nav>
     <p v-if="error" role="alert">{{ error }}</p><p v-if="notice" role="status">{{ notice }}</p>
-    <template v-if="tab==='analysis'||tab==='trips'">
+    <template v-if="tab==='analysis'||(tab==='trips' && !focusedSummary)">
       <div class="filters">
         <label>年度<select v-model="year"><option value="">全年度</option><option v-for="y in years" :key="y">{{ y }}</option></select></label>
         <label>釣り場<select v-model="facility"><option value="">全釣り場</option><option v-for="[key,name] in places" :key="key" :value="key">{{ name }}</option></select></label>
@@ -83,8 +95,9 @@ function exportReview(type:'json'|'html'){const r=selectedReview.value;if(!r)ret
       <details v-for="[title,rows] in [['ルアー',detail.lures],['レンジ',detail.ranges],['アクション',detail.actions]] as const" :key="title"><summary>{{ title }}別</summary><div class="table-scroll"><table><thead><tr><th>区分</th><th>捕獲</th><th>バラシ</th><th>回収率</th></tr></thead><tbody><tr v-for="r in rows" :key="r.label"><th>{{ r.label }}</th><td>{{ r.caught }}</td><td>{{ r.lost }}</td><td>{{ percent(r.recovery) }}</td></tr></tbody></table></div></details>
     </template>
     <template v-else-if="tab==='trips'">
-      <p v-if="!filtered.length">対象の釣行はありません。</p>
-      <article v-for="t in filtered" :key="t.key" class="trip-card" :data-history-key="t.key"><strong>{{ t.date }} / {{ t.facility }}</strong><p>{{ styleName(t.style) }} / {{ t.count }}匹 / {{ t.granularity==='summary'?'集計記録：詳細不明':'詳細記録' }}</p>
+      <p v-if="!listedTrips.length">対象の釣行はありません。</p>
+      <article v-for="t in listedTrips" :key="t.key" class="trip-card" :data-history-key="t.key"><strong>{{ t.date }} / {{ t.facility }}</strong><p>{{ styleName(t.style) }} / {{ t.count }}匹 / {{ t.granularity==='summary'?'集計記録：詳細不明':'詳細記録' }}</p>
+        <button v-if="t.externalId" type="button" class="back-button" :disabled="busy" @click="emit('expense', t.externalId)">釣行費用</button>
         <template v-if="t.granularity==='summary'"><p class="hint">時刻・時間・バラシ・魚種・サイズ・ルアー・タックル・天候は不明です。元の施設名：{{ old.find(o=>o.externalId===t.externalId)?.fishingAreaName }}</p><label>施設を紐付け<select :value="old.find(o=>o.externalId===t.externalId)?.facilityId??''" :disabled="busy" @change="link($event,t.externalId!)"><option value="">未解決（元の名称を保持）</option><option v-for="f in facilities" :key="f.id" :value="f.id">{{ f.name }}</option></select></label></template>
         <button v-else @click="open(t)">釣行詳細を開く</button>
       </article>

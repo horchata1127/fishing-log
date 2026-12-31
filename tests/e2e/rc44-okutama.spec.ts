@@ -1,18 +1,27 @@
 import { readFile } from 'node:fs/promises'
-import { test, expect, restoreViaUI } from './fixtures'
+import { test, expect, restoreViaUI, endTrip } from './fixtures'
 import { rc44Fixture } from '../rc44Fixture'
 import { rc44State, recordOkutamaTrip } from '../rc44UiHelpers'
 
 test('RC44 v10 restore, official zone selection/change, catch edit and repeated backup restore preserve data', async ({ page }, info) => {
-  await restoreViaUI(page, rc44Fixture())
+  await page.clock.setFixedTime(new Date('2026-11-22T09:00:00+09:00'))
+  const fixture = rc44Fixture()
+  await restoreViaUI(page, { ...fixture, data: {
+    ...fixture.data,
+    trips: fixture.data.trips.map(trip => ({ ...trip, endedAt: '2026-11-21T02:00:00.000Z' })),
+  } })
   const before = await rc44State(page)
   expect(before.facilities).toHaveLength(52); expect(before.zones).toHaveLength(80)
-  const saved = await recordOkutamaTrip(page)
+  await recordOkutamaTrip(page)
+  const endedAt = new Date('2026-11-22T12:00:00+09:00')
+  await page.clock.setFixedTime(endedAt)
+  await endTrip(page)
+  const saved = await rc44State(page)
+  expect(saved.trips!.at(-1)?.endedAt).toBe(endedAt.toISOString())
   for (const [table, rows] of Object.entries(before)) {
     if (['trips', 'catches'].includes(table)) expect(saved[table]).toEqual(expect.arrayContaining(rows))
     else expect(saved[table]).toEqual(rows)
   }
-  await page.getByRole('button', { name: '← ホーム', exact: true }).click()
   const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: '📦 データをバックアップ', exact: true }).click()])
   const path = info.outputPath('rc44-roundtrip.json'); await download.saveAs(path)
   const exported = JSON.parse(await readFile(path, 'utf8'))

@@ -3,6 +3,10 @@ import { timelineScenario, timelineState } from '../timelineFixture'
 import { editEndedTrip } from '../tripEditingFixture'
 import { readFile } from 'node:fs/promises'
 
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-10-19T00:00:00Z'))
+})
+
 for (const time of ['00:00', '06:00', '09:00', '23:59']) {
   test(`RC29 new trip uses JST calendar at ${time}`, async ({ page }) => {
     await page.clock.setFixedTime( new Date(`2026-10-12T${time}:00+09:00`))

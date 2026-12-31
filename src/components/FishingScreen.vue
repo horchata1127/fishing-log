@@ -37,6 +37,8 @@ const emit = defineEmits<{
   editFacility: []
   home: []
   addCatch: []
+  addRetrospectiveCatch: []
+  expense: []
   editCatch: [record: CatchRecord]
   linkColor: [record: CatchRecord]
   deleteCatch: [record: CatchRecord]
@@ -152,7 +154,7 @@ function fishingStyleName(style: FishingStyle) {
     </div>
 
     <div class="count-area">
-      <span class="label">本日の釣果</span>
+      <span class="label">{{ trip.endedAt ? 'この釣行の釣果' : '本日の釣果' }}</span>
 
       <strong>
         {{ catchCount }}
@@ -164,7 +166,11 @@ function fishingStyleName(style: FishingStyle) {
     </div>
   </section>
 
-  <button v-if="trip.endedAt" type="button" class="back-button" :disabled="locationBusy" @click="emit('editInformation')">釣行情報を編集</button>
+  <div class="trip-actions" role="group" aria-label="釣行の操作">
+    <button v-if="trip.endedAt" type="button" class="back-button" :disabled="locationBusy" @click="emit('editInformation')">釣行情報を編集</button>
+    <button type="button" class="back-button" :disabled="locationBusy" @click="emit('expense')">釣行費用</button>
+    <button v-if="trip.endedAt" type="button" class="back-button retrospective-button" :disabled="locationBusy" @click="emit('addRetrospectiveCatch')">釣果を事後登録</button>
+  </div>
   <p v-if="trip.weather">天気：{{ trip.weather }}</p>
   <slot name="location" />
   <section class="card position-actions" aria-label="釣り座・エリアマップ">
@@ -261,7 +267,7 @@ function fishingStyleName(style: FishingStyle) {
     v-if="catches.length"
     class="card history" aria-label="釣果履歴"
   >
-    <h2>今日の釣果</h2>
+    <h2>{{ trip.endedAt ? 'この釣行の釣果' : '今日の釣果' }}</h2>
     <details><summary>ルアー別キャッチ・バラシ</summary>
       <p v-for="(item, index) in lureResults" :key="index">{{ item.label }}：キャッチ {{ item.catches }}匹／バラシ {{ item.lost }}回</p>
     </details>
@@ -500,6 +506,26 @@ function fishingStyleName(style: FishingStyle) {
   font-weight: 700;
   cursor: pointer;
 }
+
+.trip-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0;
+}
+
+.trip-actions button {
+  min-height: 44px;
+  max-width: 100%;
+  padding: 8px 12px;
+  border: 1px solid #13795b;
+  border-radius: 12px;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.trip-actions .retrospective-button { background: #13795b; color: #fff; }
+.trip-actions button:disabled { opacity: .65; cursor: default; }
 
 .end-button {
   width: 100%;

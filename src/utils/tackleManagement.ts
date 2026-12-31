@@ -102,12 +102,16 @@ export async function snapshotTackle(setId: number): Promise<TackleSnapshot> {
 
 export async function createTrip(trip: FishingTrip): Promise<number> {
   return db.transaction('rw', [db.trips, ...tackleTables, db.facilities, db.zones], async () => {
-    await validateNewTripLocation(trip)
-    await validateTripSets(trip.tackleSetIds ?? [])
+    await validateTripCreation(trip)
     const id = await db.trips.add(trip)
     if (id === undefined) throw new Error('釣行を保存できませんでした。')
     return id
   })
+}
+
+export async function validateTripCreation(trip: FishingTrip) {
+  await validateNewTripLocation(trip)
+  await validateTripSets(trip.tackleSetIds ?? [])
 }
 
 async function validateTripSets(ids: number[]) {

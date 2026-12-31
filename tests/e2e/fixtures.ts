@@ -99,6 +99,12 @@ export async function startTrip(page: Page, setName?: string) {
   await expect(page.getByRole('button', { name: '🎣 釣れた！', exact: true })).toBeVisible()
 }
 
+export async function endTrip(page: Page) {
+  page.once('dialog', dialog => dialog.accept())
+  await page.getByRole('button', { name: '釣行を終了', exact: true }).click()
+  await expect(page.getByRole('button', { name: '新しい釣行を開始' })).toBeVisible()
+}
+
 export async function selectCatalog(page: Page, color = '赤') {
   const modal = page.getByRole('dialog', { name: '釣果を登録', exact: true })
   await modal.getByRole('button', { name: 'ルアーを選ぶ' }).click()

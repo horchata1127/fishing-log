@@ -52,20 +52,23 @@ async function catalogNames(variantId: number) {
   return { lureVariantId: variantId, lureName: model.name, lureColor: variant.colorName }
 }
 
-async function writeCatch(input: CatchInput, selection: LureSelection | undefined, previousFish?: CatchRecord, editing?: CatchRecord): Promise<number> {
+async function writeCatch(input: CatchInput, selection: LureSelection | undefined, previousFish?: CatchRecord, editing?: CatchRecord, retrospective = false): Promise<number> {
   if (input.visualColorSnapshot != null) validateVisualSnapshot(input.visualColorSnapshot)
   if (input.weatherObservation !== undefined) validateWeatherObservation(input.weatherObservation)
   validateCatchResult(input as unknown as Record<string, unknown>)
   validateCatchAction(input as unknown as Record<string, unknown>)
   if (input.fishSizeCm !== undefined && (!Number.isFinite(input.fishSizeCm) || input.fishSizeCm <= 0)) throw new Error('全長は0より大きい数値（cm）を入力してください。')
   const trip = await db.trips.get(input.tripId)
-  if (!trip || (!editing && trip.endedAt)) throw new Error('釣行が存在しないか、終了しています。')
+  if (!trip || (!editing && !retrospective && trip.endedAt)) throw new Error('釣行が存在しないか、終了しています。')
   const place = editing && input.location === undefined ? { facilityId: editing.facilityId, zoneId: editing.zoneId, locationSnapshot: editing.locationSnapshot } : await resolveCatchLocation(trip, input.location)
   if (editing && input.location !== undefined && trip.facilityId === undefined && input.location.zoneId === undefined) place.facilityId = editing.facilityId
   if (editing && input.location !== undefined && editing.facilityId === place.facilityId && editing.locationSnapshot) {
     place.locationSnapshot = { facilityName: editing.locationSnapshot.facilityName, ...(place.zoneId && place.locationSnapshot?.zoneName ? { zoneName: place.locationSnapshot.zoneName } : {}) }
   }
   if (!(input.caughtAt instanceof Date) || !Number.isFinite(input.caughtAt.getTime())) throw new Error('釣果日時が不正です。')
+  if (retrospective && (!trip.endedAt || input.caughtAt < trip.startedAt || input.caughtAt > trip.endedAt || input.caughtAt > new Date())) {
+    throw new Error('終了済み釣行の開始から終了までの実際の釣果日時を入力してください。')
+  }
   if (input.tackleSetId !== undefined && input.tackleSetId !== editing?.tackleSetId && !(trip.tackleSetIds ?? []).includes(input.tackleSetId)) {
     throw new Error('このセットは釣行の持参予定にありません。持参セットを変更するか、未指定で保存してください。')
   }
@@ -140,6 +143,10 @@ async function writeCatch(input: CatchInput, selection: LureSelection | undefine
 /** カタログで特定した色の所有登録と記録を単一トランザクションで保存する。 */
 export async function registerCatch(input: CatchInput, selection: LureSelection): Promise<number> {
   return db.transaction('rw', tables, async () => writeCatch(input, selection))
+}
+
+export async function registerRetrospectiveCatch(input: CatchInput, selection: LureSelection): Promise<number> {
+  return db.transaction('rw', tables, async () => writeCatch(input, selection, undefined, undefined, true))
 }
 
 /** 同じ釣行の最新保存済み釣果だけを再利用し、未確認IDは拒否する。 */
